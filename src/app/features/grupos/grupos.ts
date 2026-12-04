@@ -50,7 +50,35 @@ export class GruposComponent implements OnInit {
   get estaEditando(): boolean {
     return this.modoEdicion === 'NEW' || this.modoEdicion === 'EDIT';
   }
+  private existeAuxiliarDuplicado(
+    filas: FilaAuxiliar[],
+    candidato: FilaAuxiliar,
+    indiceActual?: number,
+  ): boolean {
+    const codigoNuevo = String(candidato.codigo ?? '').trim();
+    const nombreNuevo = String(candidato.nombreAuxiliar ?? '')
+      .trim()
+      .toLowerCase();
 
+    if (!codigoNuevo && !nombreNuevo) {
+      return false;
+    }
+
+    return filas.some((fila, idx) => {
+      if (indiceActual !== undefined && idx === indiceActual) {
+        return false;
+      }
+      const codigoExistente = String(fila.codigo ?? '').trim();
+      const nombreExistente = String(fila.nombreAuxiliar ?? '')
+        .trim()
+        .toLowerCase();
+
+      const mismoCodigo = codigoNuevo !== '' && codigoExistente === codigoNuevo;
+      const mismoNombre = nombreNuevo !== '' && nombreExistente === nombreNuevo;
+
+      return mismoCodigo || mismoNombre;
+    });
+  }
   private completarSieteFilas(auxs: any[] = []): FilaAuxiliar[] {
     const filas: FilaAuxiliar[] = (Array.isArray(auxs) ? auxs : []).map((a: any) => ({
       codigo: a?.codigo ?? a?.CODIGO ?? a?.codaux ?? a?.codAux ?? '',
