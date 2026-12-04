@@ -1,0 +1,215 @@
+<div class="window" id="mainWindow">
+  <div class="title-bar">
+    <span class="title-bar-text">GRUPOS CONTABLES</span>
+  </div>
+
+  <div class="top-banner">
+    <div class="banner-top-info">
+      <span class="unidad-text"><strong>UNIDAD:</strong> val</span>
+      <span class="noc-text">no c <span class="noc-icon"></span></span>
+    </div>
+    <div class="banner-main-title">GRUPO CONTABLE</div>
+  </div>
+
+  <div class="form-body">
+    <div class="top-fields">
+      <div class="left-col">
+        <div class="field-row">
+          <label class="field-label" for="inputGrupo">Grupo</label>
+          <input
+            type="text"
+            id="inputGrupo"
+            name="codcont"
+            class="small-cream-input"
+            [(ngModel)]="nuevoGrupo.codcont"
+            readonly
+          />
+        </div>
+        <div class="field-row">
+          <label class="field-label" for="inputVidaUtil">Vida Util</label>
+          <input
+            type="text"
+            id="inputVidaUtil"
+            name="vidautil"
+            class="small-cream-input"
+            [(ngModel)]="nuevoGrupo.vidautil"
+            readonly
+          />
+        </div>
+      </div>
+
+      <div class="right-col">
+        <div class="right-field-row">
+          <label class="field-label" for="selectNombre">Nombre</label>
+          <select
+            id="selectNombre"
+            name="nombre"
+            class="classic-select"
+            [(ngModel)]="nuevoGrupo.nombre"
+            (ngModelChange)="onNombreChange($event)"
+            [disabled]="estaEditando"
+          >
+            <option value="" disabled *ngIf="listaGrupos.length === 0">
+              {{ cargandoGrupos ? 'Cargando grupos...' : 'Sin grupos disponibles' }}
+            </option>
+            <option *ngFor="let g of listaGrupos" [ngValue]="g.nombre">
+              {{ g.nombre }}
+            </option>
+          </select>
+        </div>
+
+        <div class="right-field-row align-top">
+          <label class="field-label" for="txtlcciones">Observaciones</label>
+          <div class="textarea-wrapper">
+            <textarea
+              id="txtObservaciones"
+              name="observ"
+              class="obs-textarea"
+              [(ngModel)]="nuevoGrupo.observ"
+              [readonly]="!estaEditando"
+            ></textarea>
+            <div class="fake-v-scrollbar" aria-hidden="true"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="checkboxes-row">
+      <label class="check-item">
+        <span>Deprecia</span>
+        <input
+          type="checkbox"
+          id="chkDeprecia"
+          name="depreciar"
+          class="win-checkbox"
+          [(ngModel)]="nuevoGrupo.depreciar"
+          [disabled]="!estaEditando"
+        />
+      </label>
+      <label class="check-item">
+        <span>Actualiza</span>
+        <input
+          type="checkbox"
+          id="chkActualiza"
+          name="actualizar"
+          class="win-checkbox"
+          [(ngModel)]="nuevoGrupo.actualizar"
+          [disabled]="!estaEditando"
+        />
+      </label>
+    </div>
+
+    <div class="grid-container">
+      <div class="grid-main-area">
+        <div class="grid-table-wrap">
+          <table class="classic-grid">
+            <thead>
+            <tr>
+              <th>CODIGO</th>
+              <th>NOMBRE AUXILIAR</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr
+              *ngFor="let aux of nuevoGrupo.auxiliares; let i = index"
+              [class.selected-row]="i === filaSeleccionadaIdx"
+              (click)="filaSeleccionadaIdx = i"
+            >
+              <td>
+                <input
+                  type="text"
+                  class="aux-cell-input"
+                  [name]="'auxCodigo_' + i"
+                  [(ngModel)]="aux.codigo"
+                  [readonly]="!estaEditando"
+                />
+              </td>
+              <td>
+                <input
+                  type="text"
+                  class="aux-cell-input"
+                  [name]="'auxNombre_' + i"
+                  [(ngModel)]="aux.nombreAuxiliar"
+                  [readonly]="!estaEditando"
+                />
+              </td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="grid-v-scroll" aria-hidden="true"></div>
+      </div>
+      <div class="grid-h-scroll-row" aria-hidden="true">
+        <div class="grid-h-track">
+          <div class="grid-h-thumb-black"></div>
+        </div>
+        <div class="grid-corner-box"></div>
+      </div>
+    </div>
+
+    <div class="buttons-bar">
+      <button
+        type="button"
+        class="win-btn"
+        [class.active]="!estaEditando"
+        [class.disabled]="estaEditando"
+        [disabled]="estaEditando"
+        (click)="iniciarNuevoAuxiliar()"
+      >
+        Nuevo
+      </button>
+
+      <button
+        type="button"
+        class="win-btn"
+        [class.active]="!estaEditando"
+        [class.disabled]="estaEditando"
+        [disabled]="estaEditando"
+        (click)="iniciarModificacion()"
+      >
+        Modificar
+      </button>
+
+      <button
+        type="button"
+        class="win-btn"
+        [class.active]="estaEditando"
+        [class.disabled]="!estaEditando"
+        [disabled]="!estaEditando"
+        (click)="guardarGrupo()"
+      >
+        Guardar
+      </button>
+
+      <button
+        type="button"
+        class="win-btn"
+        [class.active]="!estaEditando"
+        [class.disabled]="estaEditando"
+        [disabled]="estaEditando"
+        (click)="eliminarAuxiliarSeleccionado()"
+      >
+        Eliminar
+      </button>
+
+      <button
+        type="button"
+        class="win-btn"
+        [class.active]="estaEditando"
+        [class.disabled]="!estaEditando"
+        [disabled]="!estaEditando"
+        (click)="deshacer()"
+      >
+        Deshacer
+      </button>
+
+      <button
+        type="button"
+        class="win-btn active"
+        (click)="salir()"
+      >
+        Salir
+      </button>
+    </div>
+  </div>
+</div>
