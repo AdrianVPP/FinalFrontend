@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, of, tap } from 'rxjs';
-import { API_BASE_URL } from '@core/config/api.config';
+import { Observable, of, tap, catchError } from 'rxjs';
+import { API_BASE_URL } from '@core/config/api.config'; // <-- Se importa desde tu config
 import { Session } from '@core/models/session.model';
 
 export interface LoginRequest {
@@ -12,6 +12,7 @@ export interface LoginRequest {
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
+  // Al ser una constante inyectable (provista en app.config o main.ts), se inyecta así:
   private readonly baseUrl = inject(API_BASE_URL);
   private readonly _session = signal<Session | null>(null);
 
@@ -19,8 +20,8 @@ export class AuthService {
   readonly isAuthenticated = computed(() => this._session() !== null);
 
   login(credentials: LoginRequest): Observable<unknown> {
-    // Solo builds "development" y "demo": permite entrar sin backend.
-    // En producción DEMO_MODE es false y este bloque se elimina del bundle.
+    const DEMO_MODE = false;
+
     if (DEMO_MODE && credentials.username === 'admin' && credentials.password === 'admin') {
       this._session.set({
         usuario: 'admin',
@@ -30,23 +31,35 @@ export class AuthService {
       });
       return of({});
     }
-    return this.http.post(`${this.baseUrl}/auth/login`, credentials).pipe(
-      tap(() =>
+
+    // Mapeo para Spring Boot
+    const payload = {
+      usuario: credentials.username,
+      password: credentials.password,
+    };
+
+    return this.http.post(`${this.baseUrl}/auth/login`, payload).pipe(
+      tap((): void => {
         this._session.set({
-          usuario: credentials.username,
+          usuario: payload.usuario,
           backups: 'None',
           entidad: null,
           unidad: null,
-        }),
-      ),
+        });
+      }),
+      catchError((error) => {
+        console.error('Error en login:', error);
+        throw error;
+      }),
     );
   }
+
   isLoggedIn(): boolean {
-    // Aquí va la lógica para verificar si hay sesión
-    // Por ejemplo, si guardas el usuario en localStorage:
     return !!localStorage.getItem('usuario');
   }
+
   logout(): void {
     this._session.set(null);
+    localStorage.removeItem('usuario');
   }
 }

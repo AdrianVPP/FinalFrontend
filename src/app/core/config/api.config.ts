@@ -1,13 +1,7 @@
 import { InjectionToken } from '@angular/core';
 
-const PROD_API_URL = 'https://final-tq59.onrender.com/api';
-
+// Asegúrate de que esta sea la URL correcta de tu backend en Render
 export const API_BASE_URL = new InjectionToken<string>('API_BASE_URL', {
   providedIn: 'root',
-  factory: () => {
-    if (typeof window !== 'undefined' && window.location.hostname !== 'localhost') {
-      return PROD_API_URL;
-    }
-    return PROD_API_URL;
-  },
+  factory: () => 'https://final-tq59.onrender.com/api',
 });
