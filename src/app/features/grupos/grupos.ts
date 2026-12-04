@@ -215,12 +215,17 @@ export class GruposComponent implements OnInit {
         this.modoEdicion = 'VIEW';
         this.cargarGrupos();
       },
-      error: (err) => {
+      error: (err: any) => {
         console.error(err);
-        alert('Error al guardar');
+        if (err.status === 409) {
+          alert('Ya se encuentra registrado este auxiliar');
+        } else {
+          alert('Error al guardar');
+        }
       },
     });
   }
+
 
   // Eliminar: elimina el auxiliar seleccionado si no tiene dependencias
   eliminarAuxiliarSeleccionado() {
