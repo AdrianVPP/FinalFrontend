@@ -25,41 +25,7 @@ export class GruposComponent implements OnInit {
   filaSeleccionadaIdx: number = 0;
 
   private snapshotGrupo: any = null;
-  onToggleCheckDirecto() {
-    this.nuevoGrupo.depreciar = Boolean(this.nuevoGrupo.depreciar);
-    this.nuevoGrupo.actualizar = Boolean(this.nuevoGrupo.actualizar);
 
-    const idGrupo = Number(this.nuevoGrupo.codcont);
-    if (!idGrupo || this.estaEditando) {
-      return;
-    }
-
-    const auxiliaresLimpios: FilaAuxiliar[] = (this.nuevoGrupo.auxiliares || [])
-      .map((a: FilaAuxiliar) => ({
-        codigo: a?.codigo ?? '',
-        nombreAuxiliar: String(a?.nombreAuxiliar ?? '').trim(),
-      }))
-      .filter((a: FilaAuxiliar) => a.nombreAuxiliar !== '');
-
-    const payload = {
-      ...this.nuevoGrupo,
-      observ: this.limpiarObservacion(this.nuevoGrupo.observ),
-      depreciar: this.nuevoGrupo.depreciar,
-      actualizar: this.nuevoGrupo.actualizar,
-      actualiza: this.nuevoGrupo.actualizar,
-      auxiliares: auxiliaresLimpios,
-    };
-
-    this.grupoService.actualizarGrupo(idGrupo, payload).subscribe({
-      next: () => {
-        this.cdRef.detectChanges();
-      },
-      error: (err: any) => {
-        console.error(err);
-        alert('No se pudo actualizar el estado del checkbox');
-      },
-    });
-  }
   nuevoGrupo: any = {
     codcont: '',
     nombre: '',
@@ -83,6 +49,32 @@ export class GruposComponent implements OnInit {
 
   get estaEditando(): boolean {
     return this.modoEdicion === 'NEW' || this.modoEdicion === 'EDIT';
+  }
+
+  private aBooleano(valor: any, defecto = false): boolean {
+    if (valor === undefined || valor === null || valor === '') return defecto;
+    if (typeof valor === 'boolean') return valor;
+    if (typeof valor === 'number') return valor !== 0;
+    const texto = String(valor).trim().toUpperCase();
+    if (texto === 'T' || texto === 'TRUE' || texto === '1' || texto === 'S' || texto === 'SI') {
+      return true;
+    }
+    if (texto === 'F' || texto === 'FALSE' || texto === '0' || texto === 'N' || texto === 'NO') {
+      return false;
+    }
+    return defecto;
+  }
+
+  private construirAuxiliaresLimpios(): { codigo: number | null; nombreAuxiliar: string }[] {
+    return (this.nuevoGrupo.auxiliares || [])
+      .map((a: any) => {
+        const codigoNum = Number(a?.codigo);
+        return {
+          codigo: Number.isFinite(codigoNum) && codigoNum > 0 ? codigoNum : null,
+          nombreAuxiliar: String(a?.nombreAuxiliar ?? '').trim(),
+        };
+      })
+      .filter((a: any) => a.nombreAuxiliar !== '');
   }
 
   private existeAuxiliarDuplicado(
@@ -150,25 +142,18 @@ export class GruposComponent implements OnInit {
       nombre: g?.nombre ?? g?.NOMBRE ?? '',
       vidautil: g?.vidautil ?? g?.VIDAUTIL ?? g?.vidaUtil ?? g?.vida_util ?? '',
       observ: g?.observ ?? g?.OBSERV ?? g?.observar ?? g?.OBSERVAR ?? g?.observaciones ?? '',
-      depreciar: Boolean(g?.depreciar ?? g?.DEPRECIAR ?? g?.deprecia ?? false),
-      actualizar: Boolean(g?.actualizar ?? g?.ACTUALIZAR ?? g?.actualiza ?? false),
+      depreciar: this.aBooleano(g?.depreciar ?? g?.DEPRECIAR ?? g?.deprecia, false),
+      actualizar: this.aBooleano(g?.actualizar ?? g?.ACTUALIZAR ?? g?.actualiza, false),
       auxiliares: this.completarSieteFilas(rawAux),
     };
   }
-  private aBooleano(valor: any, defecto = false): boolean {
-    if (valor === undefined || valor === null || valor === '') return defecto;
-    if (typeof valor === 'boolean') return valor;
-    if (typeof valor === 'number') return valor !== 0;
-    const texto = String(valor).trim().toUpperCase();
-    if (texto === 'T' || texto === 'TRUE' || texto === '1' || texto === 'S' || texto === 'SI') {
-      return true;
-    }
-    if (texto === 'F' || texto === 'FALSE' || texto === '0' || texto === 'N' || texto === 'NO') {
-      return false;
-    }
-    return defecto;
-  }
+
   cargarGrupos(codcontSeleccionar?: any) {
+    const codObjetivo =
+      codcontSeleccionar !== undefined && codcontSeleccionar !== ''
+        ? codcontSeleccionar
+        : this.nuevoGrupo?.codcont;
+
     this.cargandoGrupos = true;
     this.grupoService.listarGrupos().subscribe({
       next: (data) => {
@@ -181,9 +166,9 @@ export class GruposComponent implements OnInit {
           const sel =
             this.listaGrupos.find(
               (g) =>
-                codcontSeleccionar !== undefined &&
-                codcontSeleccionar !== '' &&
-                String(g.codcont) === String(codcontSeleccionar),
+                codObjetivo !== undefined &&
+                codObjetivo !== '' &&
+                String(g.codcont) === String(codObjetivo),
             ) ?? this.listaGrupos[0];
           this.onNombreChange(sel.nombre);
         }
@@ -212,13 +197,50 @@ export class GruposComponent implements OnInit {
         nombre: grupoSeleccionado.nombre,
         vidautil: grupoSeleccionado.vidautil,
         observ: grupoSeleccionado.observ ?? grupoSeleccionado.observar ?? '',
-        depreciar: Boolean(grupoSeleccionado.depreciar),
-        actualizar: Boolean(grupoSeleccionado.actualizar),
+        depreciar: this.aBooleano(grupoSeleccionado.depreciar, false),
+        actualizar: this.aBooleano(grupoSeleccionado.actualizar, false),
         auxiliares: this.completarSieteFilas(grupoSeleccionado.auxiliares),
       };
       this.filaSeleccionadaIdx = 0;
       this.cdRef.detectChanges();
     }
+  }
+
+  onToggleCheckDirecto() {
+    this.nuevoGrupo.depreciar = Boolean(this.nuevoGrupo.depreciar);
+    this.nuevoGrupo.actualizar = Boolean(this.nuevoGrupo.actualizar);
+
+    const idGrupo = Number(this.nuevoGrupo.codcont);
+    if (!idGrupo || this.estaEditando) {
+      return;
+    }
+
+    const payload = {
+      ...this.nuevoGrupo,
+      observ: this.limpiarObservacion(this.nuevoGrupo.observ),
+      depreciar: this.nuevoGrupo.depreciar,
+      actualizar: this.nuevoGrupo.actualizar,
+      actualiza: this.nuevoGrupo.actualizar,
+      auxiliares: this.construirAuxiliaresLimpios(),
+    };
+
+    this.grupoService.actualizarGrupo(idGrupo, payload).subscribe({
+      next: () => {
+        const idx = this.listaGrupos.findIndex((g) => Number(g.codcont) === idGrupo);
+        if (idx >= 0) {
+          this.listaGrupos[idx] = {
+            ...this.listaGrupos[idx],
+            depreciar: this.nuevoGrupo.depreciar,
+            actualizar: this.nuevoGrupo.actualizar,
+          };
+        }
+        this.cdRef.detectChanges();
+      },
+      error: (err: any) => {
+        console.error(err);
+        alert('No se pudo actualizar el estado del checkbox');
+      },
+    });
   }
 
   iniciarNuevoAuxiliar() {
@@ -295,7 +317,7 @@ export class GruposComponent implements OnInit {
       depreciar: Boolean(this.nuevoGrupo.depreciar),
       actualizar: Boolean(this.nuevoGrupo.actualizar),
       actualiza: Boolean(this.nuevoGrupo.actualizar),
-      auxiliares: auxiliaresLimpios,
+      auxiliares: this.construirAuxiliaresLimpios(),
     };
 
     const idGrupo = Number(this.nuevoGrupo.codcont);
