@@ -68,6 +68,7 @@ export class GruposComponent implements OnInit {
     }
     return filas;
   }
+
   private limpiarObservacion(valor: any): string {
     const texto = String(valor ?? '').trim();
     if (!texto || texto.toLowerCase() === 'string') {
@@ -75,6 +76,7 @@ export class GruposComponent implements OnInit {
     }
     return String(valor ?? '');
   }
+
   private normalizarGrupo(g: any) {
     const rawAux = g?.auxiliares ?? g?.auxiliarList ?? g?.auxiliaresDto ?? g?.AUXILIARES ?? [];
 
@@ -90,7 +92,9 @@ export class GruposComponent implements OnInit {
     };
   }
 
-  cargarGrupos() {
+  // Carga los grupos. Si se pasa codcontSeleccionar, vuelve a seleccionar ese grupo
+  // (en vez de saltar siempre al primero).
+  cargarGrupos(codcontSeleccionar?: any) {
     this.cargandoGrupos = true;
     this.grupoService.listarGrupos().subscribe({
       next: (data) => {
@@ -100,7 +104,14 @@ export class GruposComponent implements OnInit {
         this.modoEdicion = 'VIEW';
 
         if (this.listaGrupos.length > 0) {
-          this.onNombreChange(this.listaGrupos[0].nombre);
+          const sel =
+            this.listaGrupos.find(
+              (g) =>
+                codcontSeleccionar !== undefined &&
+                codcontSeleccionar !== '' &&
+                String(g.codcont) === String(codcontSeleccionar),
+            ) ?? this.listaGrupos[0];
+          this.onNombreChange(sel.nombre);
         }
         this.cdRef.detectChanges();
       },
@@ -186,7 +197,7 @@ export class GruposComponent implements OnInit {
     this.cdRef.detectChanges();
   }
 
-  // Guardar: persiste los auxiliares/cambios del grupo y vuelve a modo lectura
+  // Guardar: valida duplicados, persiste y vuelve a modo lectura sin saltar de grupo
   guardarGrupo() {
     if (!this.estaEditando) return;
     if (!String(this.nuevoGrupo.nombre || '').trim()) {
@@ -197,6 +208,15 @@ export class GruposComponent implements OnInit {
     const auxiliaresLimpios = (this.nuevoGrupo.auxiliares || []).filter(
       (a: FilaAuxiliar) => String(a?.nombreAuxiliar ?? '').trim() !== '',
     );
+
+    // Validación de auxiliares con el mismo nombre dentro del grupo
+    const nombres = auxiliaresLimpios.map((a: FilaAuxiliar) =>
+      String(a.nombreAuxiliar).trim().toLowerCase(),
+    );
+    if (new Set(nombres).size !== nombres.length) {
+      alert('Ya se encuentra registrado este auxiliar');
+      return;
+    }
 
     const payload = {
       ...this.nuevoGrupo,
@@ -210,10 +230,11 @@ export class GruposComponent implements OnInit {
 
     peticion$.subscribe({
       next: () => {
+        const codActual = this.nuevoGrupo.codcont;
         alert('Cambios guardados correctamente');
         this.snapshotGrupo = null;
         this.modoEdicion = 'VIEW';
-        this.cargarGrupos();
+        this.cargarGrupos(codActual);
       },
       error: (err: any) => {
         console.error(err);
@@ -225,7 +246,6 @@ export class GruposComponent implements OnInit {
       },
     });
   }
-
 
   // Eliminar: elimina el auxiliar seleccionado si no tiene dependencias
   eliminarAuxiliarSeleccionado() {
@@ -247,7 +267,7 @@ export class GruposComponent implements OnInit {
       this.grupoService.eliminarAuxiliar(idGrupo, codigoAux).subscribe({
         next: () => {
           alert('Auxiliar eliminado');
-          this.cargarGrupos();
+          this.cargarGrupos(idGrupo);
         },
         error: (err) => {
           console.error(err);
