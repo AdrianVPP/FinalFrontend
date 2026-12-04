@@ -147,12 +147,13 @@ export class GruposComponent implements OnInit {
       auxiliares: this.completarSieteFilas(rawAux),
     };
   }
-
   cargarGrupos(codcontSeleccionar?: any) {
     const codObjetivo =
-      codcontSeleccionar !== undefined && codcontSeleccionar !== ''
-        ? codcontSeleccionar
-        : this.nuevoGrupo?.codcont;
+      codcontSeleccionar !== undefined &&
+      codcontSeleccionar !== null &&
+      String(codcontSeleccionar).trim() !== ''
+        ? String(codcontSeleccionar).trim()
+        : String(this.nuevoGrupo?.codcont ?? '').trim();
 
     this.cargandoGrupos = true;
     this.grupoService.listarGrupos().subscribe({
@@ -164,13 +165,22 @@ export class GruposComponent implements OnInit {
 
         if (this.listaGrupos.length > 0) {
           const sel =
-            this.listaGrupos.find(
-              (g) =>
-                codObjetivo !== undefined &&
-                codObjetivo !== '' &&
-                String(g.codcont) === String(codObjetivo),
-            ) ?? this.listaGrupos[0];
-          this.onNombreChange(sel.nombre);
+            this.listaGrupos.find((g) => {
+              if (!codObjetivo) return false;
+              const codItem = String(g.codcont ?? '').trim();
+              if (codItem === codObjetivo) return true;
+              const numItem = Number(codItem);
+              const numObj = Number(codObjetivo);
+              return Number.isFinite(numItem) && Number.isFinite(numObj) && numItem === numObj;
+            }) ?? this.listaGrupos[0];
+
+          this.nuevoGrupo = {
+            ...sel,
+            depreciar: this.aBooleano(sel.depreciar, false),
+            actualizar: this.aBooleano(sel.actualizar, false),
+            auxiliares: this.completarSieteFilas(sel.auxiliares),
+          };
+          this.filaSeleccionadaIdx = 0;
         }
         this.cdRef.detectChanges();
       },
@@ -181,7 +191,6 @@ export class GruposComponent implements OnInit {
       },
     });
   }
-
   onNombreChange(nombreSeleccionado?: string) {
     if (this.estaEditando) return;
 
