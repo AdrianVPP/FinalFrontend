@@ -50,6 +50,7 @@ export class GruposComponent implements OnInit {
   get estaEditando(): boolean {
     return this.modoEdicion === 'NEW' || this.modoEdicion === 'EDIT';
   }
+
   private existeAuxiliarDuplicado(
     filas: FilaAuxiliar[],
     candidato: FilaAuxiliar,
@@ -79,6 +80,7 @@ export class GruposComponent implements OnInit {
       return mismoCodigo || mismoNombre;
     });
   }
+
   private completarSieteFilas(auxs: any[] = []): FilaAuxiliar[] {
     const filas: FilaAuxiliar[] = (Array.isArray(auxs) ? auxs : []).map((a: any) => ({
       codigo: a?.codigo ?? a?.CODIGO ?? a?.codaux ?? a?.codAux ?? '',
@@ -120,8 +122,6 @@ export class GruposComponent implements OnInit {
     };
   }
 
-  // Carga los grupos. Si se pasa codcontSeleccionar, vuelve a seleccionar ese grupo
-  // (en vez de saltar siempre al primero).
   cargarGrupos(codcontSeleccionar?: any) {
     this.cargandoGrupos = true;
     this.grupoService.listarGrupos().subscribe({
@@ -175,7 +175,6 @@ export class GruposComponent implements OnInit {
     }
   }
 
-  // Nuevo: habilita la creación de un nuevo auxiliar para el grupo seleccionado
   iniciarNuevoAuxiliar() {
     if (!this.nuevoGrupo.nombre) {
       alert('Seleccione primero un grupo contable');
@@ -205,7 +204,6 @@ export class GruposComponent implements OnInit {
     this.cdRef.detectChanges();
   }
 
-  // Modificar: permite editar auxiliares/datos del grupo actual y habilita Guardar y Deshacer
   iniciarModificacion() {
     if (!this.nuevoGrupo.nombre) return;
     this.snapshotGrupo = JSON.parse(JSON.stringify(this.nuevoGrupo));
@@ -214,7 +212,6 @@ export class GruposComponent implements OnInit {
     this.cdRef.detectChanges();
   }
 
-  // Deshacer: cancela Nuevo o Modificar y restaura el estado previo
   deshacer() {
     if (!this.estaEditando) return;
     if (this.snapshotGrupo) {
@@ -225,7 +222,6 @@ export class GruposComponent implements OnInit {
     this.cdRef.detectChanges();
   }
 
-  // Guardar: valida duplicados, persiste y vuelve a modo lectura sin saltar de grupo
   guardarGrupo() {
     if (!this.estaEditando) return;
     if (!String(this.nuevoGrupo.nombre || '').trim()) {
@@ -233,21 +229,23 @@ export class GruposComponent implements OnInit {
       return;
     }
 
-    const auxiliaresLimpios = (this.nuevoGrupo.auxiliares || []).filter(
-      (a: FilaAuxiliar) => String(a?.nombreAuxiliar ?? '').trim() !== '',
-    );
+    const auxiliaresLimpios: FilaAuxiliar[] = (this.nuevoGrupo.auxiliares || [])
+      .map((a: FilaAuxiliar) => ({
+        codigo: a?.codigo ?? '',
+        nombreAuxiliar: String(a?.nombreAuxiliar ?? '').trim(),
+      }))
+      .filter((a: FilaAuxiliar) => a.nombreAuxiliar !== '');
 
-    // Validación de auxiliares con el mismo nombre dentro del grupo
-    const nombres = auxiliaresLimpios.map((a: FilaAuxiliar) =>
-      String(a.nombreAuxiliar).trim().toLowerCase(),
-    );
-    if (new Set(nombres).size !== nombres.length) {
-      alert('Ya se encuentra registrado este auxiliar');
-      return;
+    for (let i = 0; i < auxiliaresLimpios.length; i++) {
+      if (this.existeAuxiliarDuplicado(auxiliaresLimpios, auxiliaresLimpios[i], i)) {
+        alert('ya se encuentra registrado este auxiliar');
+        return;
+      }
     }
 
     const payload = {
       ...this.nuevoGrupo,
+      observ: this.limpiarObservacion(this.nuevoGrupo.observ),
       auxiliares: auxiliaresLimpios,
     };
 
@@ -267,7 +265,7 @@ export class GruposComponent implements OnInit {
       error: (err: any) => {
         console.error(err);
         if (err.status === 409) {
-          alert('Ya se encuentra registrado este auxiliar');
+          alert('ya se encuentra registrado este auxiliar');
         } else {
           alert('Error al guardar');
         }
@@ -275,7 +273,6 @@ export class GruposComponent implements OnInit {
     });
   }
 
-  // Eliminar: elimina el auxiliar seleccionado si no tiene dependencias
   eliminarAuxiliarSeleccionado() {
     if (this.estaEditando) return;
     const aux = this.nuevoGrupo.auxiliares?.[this.filaSeleccionadaIdx];
@@ -307,7 +304,6 @@ export class GruposComponent implements OnInit {
     }
   }
 
-  // Salir: regresa al menú principal
   salir() {
     if (this.estaEditando && !confirm('Tiene cambios sin guardar. ¿Desea salir de todos modos?')) {
       return;
