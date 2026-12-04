@@ -320,27 +320,56 @@ export class GruposComponent implements OnInit {
       }
     }
 
+    const codActual = this.nuevoGrupo.codcont;
+    const nombreActual = this.nuevoGrupo.nombre;
+    const depreciaActual = Boolean(this.nuevoGrupo.depreciar);
+    const actualizaActual = Boolean(this.nuevoGrupo.actualizar);
+
     const payload = {
       ...this.nuevoGrupo,
       observ: this.limpiarObservacion(this.nuevoGrupo.observ),
-      depreciar: Boolean(this.nuevoGrupo.depreciar),
-      actualizar: Boolean(this.nuevoGrupo.actualizar),
-      actualiza: Boolean(this.nuevoGrupo.actualizar),
+      depreciar: depreciaActual,
+      actualizar: actualizaActual,
+      actualiza: actualizaActual,
       auxiliares: this.construirAuxiliaresLimpios(),
     };
 
-    const idGrupo = Number(this.nuevoGrupo.codcont);
+    const idGrupo = Number(codActual);
     const peticion$ = idGrupo
       ? this.grupoService.actualizarGrupo(idGrupo, payload)
       : this.grupoService.crearGrupo(payload);
 
     peticion$.subscribe({
       next: () => {
-        const codActual = this.nuevoGrupo.codcont;
         alert('Cambios guardados correctamente');
         this.snapshotGrupo = null;
         this.modoEdicion = 'VIEW';
-        this.cargarGrupos(codActual);
+
+        const idx = this.listaGrupos.findIndex(
+          (g) =>
+            String(g.codcont ?? '').trim() === String(codActual ?? '').trim() ||
+            String(g.nombre ?? '').trim() === String(nombreActual ?? '').trim(),
+        );
+
+        if (idx >= 0) {
+          const grupoActualizado = {
+            ...this.listaGrupos[idx],
+            ...this.nuevoGrupo,
+            codcont: this.listaGrupos[idx].codcont,
+            nombre: this.listaGrupos[idx].nombre,
+            depreciar: depreciaActual,
+            actualizar: actualizaActual,
+            auxiliares: this.completarSieteFilas(auxiliaresLimpios),
+          };
+          this.listaGrupos[idx] = grupoActualizado;
+          this.nuevoGrupo = {
+            ...grupoActualizado,
+            auxiliares: this.completarSieteFilas(grupoActualizado.auxiliares),
+          };
+        }
+
+        this.filaSeleccionadaIdx = 0;
+        this.cdRef.detectChanges();
       },
       error: (err: any) => {
         console.error(err);
@@ -352,7 +381,6 @@ export class GruposComponent implements OnInit {
       },
     });
   }
-
   eliminarAuxiliarSeleccionado() {
     if (this.estaEditando) return;
     const aux = this.nuevoGrupo.auxiliares?.[this.filaSeleccionadaIdx];
