@@ -83,7 +83,7 @@
           name="depreciar"
           class="win-checkbox"
           [(ngModel)]="nuevoGrupo.depreciar"
-          [disabled]="!estaEditando"
+          (change)="onToggleCheckDirecto()"
         />
       </label>
       <label class="check-item">
@@ -94,7 +94,7 @@
           name="actualizar"
           class="win-checkbox"
           [(ngModel)]="nuevoGrupo.actualizar"
-          [disabled]="!estaEditando"
+          (change)="onToggleCheckDirecto()"
         />
       </label>
     </div>

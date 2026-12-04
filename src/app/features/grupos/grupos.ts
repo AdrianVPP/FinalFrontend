@@ -25,7 +25,41 @@ export class GruposComponent implements OnInit {
   filaSeleccionadaIdx: number = 0;
 
   private snapshotGrupo: any = null;
+  onToggleCheckDirecto() {
+    this.nuevoGrupo.depreciar = Boolean(this.nuevoGrupo.depreciar);
+    this.nuevoGrupo.actualizar = Boolean(this.nuevoGrupo.actualizar);
 
+    const idGrupo = Number(this.nuevoGrupo.codcont);
+    if (!idGrupo || this.estaEditando) {
+      return;
+    }
+
+    const auxiliaresLimpios: FilaAuxiliar[] = (this.nuevoGrupo.auxiliares || [])
+      .map((a: FilaAuxiliar) => ({
+        codigo: a?.codigo ?? '',
+        nombreAuxiliar: String(a?.nombreAuxiliar ?? '').trim(),
+      }))
+      .filter((a: FilaAuxiliar) => a.nombreAuxiliar !== '');
+
+    const payload = {
+      ...this.nuevoGrupo,
+      observ: this.limpiarObservacion(this.nuevoGrupo.observ),
+      depreciar: this.nuevoGrupo.depreciar,
+      actualizar: this.nuevoGrupo.actualizar,
+      actualiza: this.nuevoGrupo.actualizar,
+      auxiliares: auxiliaresLimpios,
+    };
+
+    this.grupoService.actualizarGrupo(idGrupo, payload).subscribe({
+      next: () => {
+        this.cdRef.detectChanges();
+      },
+      error: (err: any) => {
+        console.error(err);
+        alert('No se pudo actualizar el estado del checkbox');
+      },
+    });
+  }
   nuevoGrupo: any = {
     codcont: '',
     nombre: '',
@@ -121,7 +155,19 @@ export class GruposComponent implements OnInit {
       auxiliares: this.completarSieteFilas(rawAux),
     };
   }
-
+  private aBooleano(valor: any, defecto = false): boolean {
+    if (valor === undefined || valor === null || valor === '') return defecto;
+    if (typeof valor === 'boolean') return valor;
+    if (typeof valor === 'number') return valor !== 0;
+    const texto = String(valor).trim().toUpperCase();
+    if (texto === 'T' || texto === 'TRUE' || texto === '1' || texto === 'S' || texto === 'SI') {
+      return true;
+    }
+    if (texto === 'F' || texto === 'FALSE' || texto === '0' || texto === 'N' || texto === 'NO') {
+      return false;
+    }
+    return defecto;
+  }
   cargarGrupos(codcontSeleccionar?: any) {
     this.cargandoGrupos = true;
     this.grupoService.listarGrupos().subscribe({
@@ -246,6 +292,9 @@ export class GruposComponent implements OnInit {
     const payload = {
       ...this.nuevoGrupo,
       observ: this.limpiarObservacion(this.nuevoGrupo.observ),
+      depreciar: Boolean(this.nuevoGrupo.depreciar),
+      actualizar: Boolean(this.nuevoGrupo.actualizar),
+      actualiza: Boolean(this.nuevoGrupo.actualizar),
       auxiliares: auxiliaresLimpios,
     };
 
