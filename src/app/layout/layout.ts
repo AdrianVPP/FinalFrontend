@@ -2,17 +2,18 @@ import { Component, inject, signal } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { AuthService } from '@core/auth/auth.service';
 import { AboutDialog } from './about-dialog/about-dialog';
-
+import { DialogHost } from '../shared/dialog-host';
 interface MenuItem {
   label: string;
+  /** Índice de la letra subrayada (atajo). */
   mnemonic: number;
   action?: 'logout';
-  route?: string; // <-- Agregamos esto para la navegación
+  route?: string;
 }
 
 @Component({
   selector: 'app-layout',
-  imports: [RouterOutlet, AboutDialog],
+  imports: [RouterOutlet, AboutDialog, DialogHost],
   templateUrl: './layout.html',
   styleUrl: './layout.scss',
 })
@@ -45,7 +46,7 @@ export class Layout {
 
   protected readonly menu: MenuItem[] = [
     { label: 'Activos Fijos', mnemonic: 0 },
-    { label: 'Grupos y Auxiliares', mnemonic: 0, route: '/grupos' }, // <-- Agregado
+    { label: 'Grupos y Auxiliares', mnemonic: 0, route: '/grupos' },
     { label: 'Oficinas y Responsables', mnemonic: 0 },
     { label: 'Generar Reportes', mnemonic: 8 },
     { label: 'Administradores', mnemonic: 1 },
@@ -66,6 +67,9 @@ export class Layout {
     }
     this.active.set(item.label);
     this.sidebarOpen.set(false);
+    if (item.route) {
+      this.router.navigateByUrl(item.route);
+    }
   }
 
   protected logout(): void {

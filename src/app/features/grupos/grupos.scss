@@ -25,7 +25,7 @@
   letter-spacing: 0.2px;
   text-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
 }
-
+.title-bar { cursor: move; user-select: none; }
 .top-banner {
   position: relative;
   height: 76px;
@@ -34,7 +34,12 @@
   color: #ffffff;
   overflow: hidden;
 }
-
+.modal-ventana {
+  width: 1046px;
+  max-width: 100%;
+  margin: 40px auto;
+  box-sizing: border-box;
+}
 .banner-top-info {
   display: flex;
   align-items: center;

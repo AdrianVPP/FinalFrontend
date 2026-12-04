@@ -1,8 +1,10 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { GrupoService } from '../../core/services/grupo.service';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { DraggableDirective } from '../../shared/draggable.directive';
+import { DialogService } from '../../shared/dialog.service';
 
 interface FilaAuxiliar {
   codigo: number | string;
@@ -12,11 +14,12 @@ interface FilaAuxiliar {
 @Component({
   selector: 'app-grupos',
   standalone: true,
-  imports: [CommonModule, FormsModule],
   templateUrl: './grupos.html',
   styleUrl: './grupos.scss',
+  imports: [CommonModule, FormsModule, DraggableDirective],
 })
 export class GruposComponent implements OnInit {
+  private readonly dialogo = inject(DialogService);
   private readonly MIN_FILAS_AUXILIARES = 7;
 
   listaGrupos: any[] = [];
@@ -147,6 +150,7 @@ export class GruposComponent implements OnInit {
       auxiliares: this.completarSieteFilas(rawAux),
     };
   }
+
   cargarGrupos(codcontSeleccionar?: any) {
     const codObjetivo =
       codcontSeleccionar !== undefined &&
@@ -191,6 +195,7 @@ export class GruposComponent implements OnInit {
       },
     });
   }
+
   onNombreChange(nombreSeleccionado?: string) {
     if (this.estaEditando) return;
 
@@ -247,14 +252,14 @@ export class GruposComponent implements OnInit {
       },
       error: (err: any) => {
         console.error(err);
-        alert('No se pudo actualizar el estado del checkbox');
+        void this.dialogo.aviso('No se pudo actualizar el estado del checkbox');
       },
     });
   }
 
   iniciarNuevoAuxiliar() {
     if (!this.nuevoGrupo.nombre) {
-      alert('Seleccione primero un grupo contable');
+      void this.dialogo.aviso('Seleccione primero un grupo contable');
       return;
     }
     this.snapshotGrupo = JSON.parse(JSON.stringify(this.nuevoGrupo));
@@ -302,7 +307,7 @@ export class GruposComponent implements OnInit {
   guardarGrupo() {
     if (!this.estaEditando) return;
     if (!String(this.nuevoGrupo.nombre || '').trim()) {
-      alert('Seleccione un grupo contable');
+      void this.dialogo.aviso('Seleccione un grupo contable');
       return;
     }
 
@@ -315,7 +320,7 @@ export class GruposComponent implements OnInit {
 
     for (let i = 0; i < auxiliaresLimpios.length; i++) {
       if (this.existeAuxiliarDuplicado(auxiliaresLimpios, auxiliaresLimpios[i], i)) {
-        alert('ya se encuentra registrado este auxiliar');
+        void this.dialogo.aviso('Ya se encuentra registrado este auxiliar');
         return;
       }
     }
@@ -341,7 +346,7 @@ export class GruposComponent implements OnInit {
 
     peticion$.subscribe({
       next: () => {
-        alert('Cambios guardados correctamente');
+        void this.dialogo.aviso('Cambios guardados correctamente');
         this.snapshotGrupo = null;
         this.modoEdicion = 'VIEW';
 
@@ -374,37 +379,41 @@ export class GruposComponent implements OnInit {
       error: (err: any) => {
         console.error(err);
         if (err.status === 409) {
-          alert('ya se encuentra registrado este auxiliar');
+          void this.dialogo.aviso('Ya se encuentra registrado este auxiliar');
         } else {
-          alert('Error al guardar');
+          void this.dialogo.aviso('Error al guardar');
         }
       },
     });
   }
-  eliminarAuxiliarSeleccionado() {
+
+  async eliminarAuxiliarSeleccionado() {
     if (this.estaEditando) return;
     const aux = this.nuevoGrupo.auxiliares?.[this.filaSeleccionadaIdx];
     const codigoAux = Number(aux?.codigo);
     const idGrupo = Number(this.nuevoGrupo.codcont);
 
     if (!codigoAux || !String(aux?.nombreAuxiliar ?? '').trim()) {
-      alert('Seleccione un auxiliar válido para eliminar');
+      void this.dialogo.aviso('Seleccione un auxiliar válido para eliminar');
       return;
     }
 
-    if (!confirm(`¿Eliminar el auxiliar "${aux.nombreAuxiliar}"?`)) {
+    const confirmado = await this.dialogo.confirmar(
+      `¿Eliminar el auxiliar "${aux.nombreAuxiliar}"?`,
+    );
+    if (!confirmado) {
       return;
     }
 
     if (idGrupo) {
       this.grupoService.eliminarAuxiliar(idGrupo, codigoAux).subscribe({
         next: () => {
-          alert('Auxiliar eliminado');
+          void this.dialogo.aviso('Auxiliar eliminado');
           this.cargarGrupos(idGrupo);
         },
         error: (err) => {
           console.error(err);
-          alert(
+          void this.dialogo.aviso(
             'No se puede eliminar el auxiliar (puede tener activos/bienes relacionados o error del servidor)',
           );
         },
@@ -412,9 +421,14 @@ export class GruposComponent implements OnInit {
     }
   }
 
-  salir() {
-    if (this.estaEditando && !confirm('Tiene cambios sin guardar. ¿Desea salir de todos modos?')) {
-      return;
+  async salir() {
+    if (this.estaEditando) {
+      const salir = await this.dialogo.confirmar(
+        'Tiene cambios sin guardar. ¿Desea salir de todos modos?',
+      );
+      if (!salir) {
+        return;
+      }
     }
     this.router.navigate(['/']);
   }

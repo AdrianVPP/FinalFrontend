@@ -41,7 +41,11 @@ export class AuthService {
       ),
     );
   }
-
+  isLoggedIn(): boolean {
+    // Aquí va la lógica para verificar si hay sesión
+    // Por ejemplo, si guardas el usuario en localStorage:
+    return !!localStorage.getItem('usuario');
+  }
   logout(): void {
     this._session.set(null);
   }
