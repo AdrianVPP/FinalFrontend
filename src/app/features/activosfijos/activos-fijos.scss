@@ -1,26 +1,52 @@
-.draggable-window {
-  position: absolute; /* Para que flote sobre el fondo */
-  top: 50px; /* Ajusta según tu diseño */
-  left: 150px; /* Ajusta según tu diseño */
-  z-index: 1000; /* Para que esté por encima del fondo */
-  cursor: move; /* Cursor de arrastre en toda la ventana */
+.floating-window {
+  position: absolute;
+  top: 40px;
+  left: 50%;
+  margin-left: -560px;   // mitad del ancho total (form + botones)
+  z-index: 1000;
+  display: flex;
+  cursor: move;
 }
 
-.vsiaf-window {
-  width: 900px; /* Ajusta el ancho */
-  background-color: #f0f4f8;
-  border: 2px solid #2b5c8f;
-  box-shadow: 5px 5px 15px rgba(0,0,0,0.5); /* Sombra para efecto 3D */
-  font-family: 'Segoe UI', Tahoma, sans-serif;
-  font-size: 12px;
+.ventana-af {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  background: #d9e6ef;
+  border: 2px solid #5b7a99;
+  box-shadow: 4px 4px 12px rgba(0,0,0,.35);
+  padding: 4px;
+  font: 12px Tahoma, Arial, sans-serif;
+  color: #1a3a63;
 }
 
-/* El resto de tus estilos se mantienen igual */
-.window-title {
-  background: linear-gradient(to bottom, #4a90e2, #2b5c8f);
-  color: white;
-  padding: 4px 8px;
-  font-weight: bold;
-  font-size: 13px;
-  cursor: move; /* El cursor de mover se activa en la barra de título */
+.panel-form { width: 900px; background: #f0f0f0; border: 1px solid #5b7a99; }
+.titlebar   { background: #dfe9f2; padding: 3px 6px; }
+.unidad-bar { background: #0b3d6e; color: #fff; padding: 4px 8px;
+  h2 { margin: 0; text-align: center; font-size: 15px; } }
+
+.contenido { padding: 8px; display: flex; flex-direction: column; gap: 8px; cursor: default; }
+.bloque { border: 1px solid #b5c4d3; border-radius: 4px; padding: 6px; background: #f5f5f5; }
+.fila { display: flex; align-items: center; gap: 6px; margin-bottom: 4px;
+  label { min-width: 90px; font-weight: 600; }
+  input, select { height: 22px; border: 1px solid #7aa3c7; background: #eaf4fb; padding: 0 4px; }
+  .full { flex: 1; }
+  .mini { width: 38px; text-align: center; }
+}
+.fila.numeros { justify-content: space-between;
+  div { display: flex; flex-direction: column; label { min-width: 0; } } }
+.estado { color: red; font-weight: 700; font-size: 18px; margin-left: 20px; }
+
+.nav-bar { display: flex; gap: 6px; justify-content: center; padding-top: 6px;
+  button { background: #0b3d6e; color: #fff; border: 0; padding: 3px 14px; }
+  button:disabled { background: #9aa9b8; }
+  .aprobar { margin-left: auto; background: #eee; color: #555; } }
+
+/* Panel derecho */
+.panel-botones {
+  width: 78px; background: #0b3d6e; padding: 6px;
+  display: flex; flex-direction: column; gap: 6px; cursor: default;
+  button { background: #fff; border: 1px solid #7aa3c7; padding: 8px 2px; font-size: 11px; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .salir { margin-top: auto; }
 }

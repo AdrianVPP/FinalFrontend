@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { CommonModule } from '@angular/common';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { CommonModule, Location } from '@angular/common';
+import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-activos-fijos',
@@ -11,13 +12,24 @@ import { CommonModule } from '@angular/common';
 })
 export class ActivosFijosComponent {
   private fb = inject(FormBuilder);
+  private location = inject(Location);
+  private router = inject(Router);
 
-  // Signals para el estado (opcional, pero útil para habilitar/deshabilitar botones)
-  protected readonly isEditing = signal(false);
+  // 1. Signals para las listas de los combos (Selects)
+  // En un caso real, aquí llamarías a tus servicios HTTP en el ngOnInit()
+  protected readonly grupos = signal<any[]>([
+    { id: 1, nombre: 'EDIFICACIONES' },
+    { id: 2, nombre: 'MUEBLES Y ENSERES' },
+  ]);
 
-  // Formulario Reactivo con todos los campos de la captura
+  protected readonly auxiliares = signal<any[]>([{ id: 1, nombre: 'AUXILIAR 1' }]);
+
+  protected readonly oficinas = signal<any[]>([{ id: 1, nombre: 'OFICINA CENTRAL' }]);
+
+  protected readonly responsables = signal<any[]>([{ id: 1, nombre: 'ADMINISTRADOR' }]);
+
+  // 2. Formulario Reactivo
   protected readonly form = this.fb.group({
-    // Cabecera
     codigo: [''],
     codigoAdt: [''],
     incorporacionDia: ['00'],
@@ -25,27 +37,24 @@ export class ActivosFijosComponent {
     incorporacionAnio: ['0000'],
     indiceUfv: [{ value: '0.00000', disabled: true }],
 
-    // Datos del Activo
     descripcion: [''],
-    grupo: [''], // Aquí iría un select con los grupos del backend
-    auxiliar: [''], // Select
-    oficina: [''], // Select
-    responsable: [''], // Select
+    grupoId: [''],
+    auxiliarId: [''],
+    oficinaId: [''],
+    responsableId: [''],
     cargo: [''],
     estadoActivo: [''],
     observaciones: [''],
     deprecia: [false],
     actualizar: [false],
     idBien: [''],
-    orgFinanciador: [''], // Select
+    orgFinanciador: [''],
     nroConvenio: [''],
 
-    // Datos Financieros
     costoInicial: ['0.00'],
     depAcuInicial: ['0.00'],
     factorActual: ['1.000000'],
     valorActual: [{ value: '', disabled: true }],
-
     vidaAnios: ['0.00'],
     vidaDias: ['0'],
     porcentajeDepreciacion: ['0.00'],
@@ -53,27 +62,27 @@ export class ActivosFijosComponent {
     depAcumulada: [{ value: '', disabled: true }],
     valorNeto: [{ value: '', disabled: true }],
 
-    // Calculados a
     calcDia: ['06'],
     calcMes: ['12'],
     calcAnio: ['2026'],
     calcUfv: ['2.35998'],
   });
 
-  // Métodos de los botones del panel lateral
-  nuevo() {
-    this.form.reset();
-    this.isEditing.set(true);
+  // 3. Métodos que pide el HTML
+  protected onGrupoChange() {
+    console.log('Grupo cambiado a:', this.form.value.grupoId);
+    // Aquí podrías filtrar los auxiliares según el grupo seleccionado
   }
 
-  guardar() {
-    if (this.form.invalid) return;
-    console.log('Datos a guardar:', this.form.getRawValue());
-    // Aquí llamas a tu servicio de Angular para hacer el POST al backend
+  protected onOficinaChange() {
+    console.log('Oficina cambiada a:', this.form.value.oficinaId);
+    // Aquí podrías filtrar los responsables según la oficina
   }
 
-  cancelar() {
-    this.isEditing.set(false);
-    // Lógica para recargar o limpiar
+  protected cerrarVentana() {
+    // Vuelve a la pantalla anterior (el Layout)
+    this.location.back();
+    // O si prefieres redirigir al home explícitamente:
+    // this.router.navigate(['/home']);
   }
 }

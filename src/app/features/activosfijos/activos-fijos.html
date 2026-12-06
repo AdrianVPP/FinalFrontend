@@ -1,21 +1,105 @@
-<!-- Envolvemos todo en un contenedor que se pueda mover -->
-<div class="draggable-window" appDraggable>
+<div appDraggable class="floating-window">
+  <div class="ventana-af">
 
-  <div class="vsiaf-window">
-    <!-- Cabecera de la ventana (esta parte es la que sueles usar para arrastrar) -->
-    <div class="window-title">ADMINISTRACIÓN DE ACTIVOS FIJOS</div>
-
-    <div class="window-content">
-      <!-- ... TODO el contenido que ya te pasé (la barra superior, el form, etc.) ... -->
-
-      <!-- Barra inferior con los botones -->
-      <div class="bottom-bar">
-        <!-- ... tus botones de Primero, Anterior, etc. ... -->
-        <div class="action-buttons">
-          <button type="button" class="btn-salir" (click)="cerrarVentana()">Salir</button>
-        </div>
+    <!-- Columna izquierda: formulario -->
+    <section class="panel-form">
+      <header class="titlebar">ADMINISTRACION DE ACTIVOS FIJOS</header>
+      <div class="unidad-bar">
+        <span>UNIDAD: val</span>
+        <h2>ACTIVOS FIJOS</h2>
       </div>
-    </div>
-  </div>
 
+      <form [formGroup]="form" class="contenido">
+        <fieldset class="bloque">
+          <div class="fila">
+            <label>CODIGO:</label><input formControlName="codigo" />
+            <label>INCORPORACION:</label>
+            <input class="mini" formControlName="dia" /><input class="mini" formControlName="mes" /><input class="mini" formControlName="anio" />
+            <label>INDICE UFV:</label><input formControlName="indiceUfv" />
+          </div>
+          <div class="fila">
+            <label>CODIGO ADI:</label><input formControlName="codigoAdi" />
+          </div>
+        </fieldset>
+
+        <fieldset class="bloque">
+          <div class="fila"><label>DESCRIPCION:</label><input class="full" formControlName="descripcion" /></div>
+
+          <div class="fila">
+            <label>GRUPO:</label>
+            <select formControlName="grupoId" (change)="onGrupoChange()">
+              <option [ngValue]="null"></option>
+              @for (g of grupos(); track g.id) { <option [ngValue]="g.id">{{ g.descripcion }}</option> }
+            </select>
+            <label class="chk"><input type="checkbox" formControlName="depreciar" /> DEPRECIAR</label>
+            <label class="chk"><input type="checkbox" formControlName="actualizar" /> ACTUALIZAR</label>
+          </div>
+
+          <div class="fila">
+            <label>AUXILIAR:</label>
+            <select formControlName="auxiliarId">
+              <option [ngValue]="null"></option>
+              @for (a of auxiliares(); track a.id) { <option [ngValue]="a.id">{{ a.descripcion }}</option> }
+            </select>
+            <span class="estado">ELABORADO</span>
+          </div>
+
+          <div class="fila">
+            <label>OFICINA:</label>
+            <select formControlName="oficinaId" (change)="onOficinaChange()">
+              <option [ngValue]="null"></option>
+              @for (o of oficinas(); track o.id) { <option [ngValue]="o.id">{{ o.descripcion }}</option> }
+            </select>
+          </div>
+
+          <div class="fila">
+            <label>RESPONSABLE:</label>
+            <select formControlName="responsableId">
+              <option [ngValue]="null"></option>
+              @for (r of responsables(); track r.id) { <option [ngValue]="r.id">{{ r.nombre }}</option> }
+            </select>
+          </div>
+
+          <div class="fila"><label>CARGO:</label><input class="full" formControlName="cargo" readonly /></div>
+          <!-- ESTADO ACTIVO, OBSERVACIONES, ID BIEN, ORG. FINANCIADOR, NRO CONVENIO: igual que ya los tienes -->
+
+          <div class="fila numeros">
+            <div><label>COSTO INICIAL</label><input type="number" formControlName="costoInicial" /></div>
+            <div><label>DEP ACU INICIAL</label><input type="number" formControlName="depAcuInicial" /></div>
+            <div><label>FACTOR ACTUAL</label><input type="number" formControlName="factorActual" /></div>
+            <div><label>VALOR ACTUAL:</label><input formControlName="valorActual" readonly /></div>
+          </div>
+        </fieldset>
+
+        <fieldset class="bloque">
+          <div class="fila numeros">
+            <div><label>VIDA (años)</label><input type="number" formControlName="vidaAnios" /></div>
+            <div><label>% DEPRECIA.</label><input type="number" formControlName="porcDep" /></div>
+            <div><label>DEP. GESTION</label><input formControlName="depGestion" readonly /></div>
+            <div><label>DEP. ACUMULADA:</label><input formControlName="depAcumulada" readonly /></div>
+            <div><label>VALOR NETO:</label><input formControlName="valorNeto" readonly /></div>
+          </div>
+        </fieldset>
+
+        <footer class="nav-bar">
+          <button type="button">Primero</button><button type="button">Anterior</button>
+          <button type="button" disabled>Siguiente</button><button type="button" disabled>Ultimo</button>
+          <button type="button" class="aprobar">Aprobar</button>
+        </footer>
+      </form>
+    </section>
+
+    <!-- Columna derecha: botones (HERMANA del panel-form) -->
+    <aside class="panel-botones">
+      <button type="button">Nuevo</button>
+      <button type="button">Modificar</button>
+      <button type="button">Duplicar</button>
+      <button type="button">Transferer</button>
+      <button type="button">Buscar</button>
+      <button type="button" disabled>Eliminar</button>
+      <button type="button" disabled>Cancel</button>
+      <button type="button" class="salir" (click)="cerrarVentana()">Salir</button>
+    </aside>
+
+  </div>
 </div>
