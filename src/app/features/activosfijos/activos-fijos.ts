@@ -10,6 +10,7 @@ import { Router } from '@angular/router';
   templateUrl: './activos-fijos.html',
   styleUrl: './activos-fijos.scss',
 })
+
 export class ActivosFijosComponent {
   private fb = inject(FormBuilder);
   private location = inject(Location);

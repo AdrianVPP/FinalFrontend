@@ -1,105 +1,144 @@
 <div appDraggable class="floating-window">
-  <div class="ventana-af">
+  <div class="win">
 
-    <!-- Columna izquierda: formulario -->
-    <section class="panel-form">
-      <header class="titlebar">ADMINISTRACION DE ACTIVOS FIJOS</header>
-      <div class="unidad-bar">
-        <span>UNIDAD: val</span>
-        <h2>ACTIVOS FIJOS</h2>
-      </div>
+    <div class="titlebar" data-drag-handle>ADMINISTRACION DE ACTIVOS FIJOS</div>
 
-      <form [formGroup]="form" class="contenido">
-        <fieldset class="bloque">
-          <div class="fila">
-            <label>CODIGO:</label><input formControlName="codigo" />
-            <label>INCORPORACION:</label>
-            <input class="mini" formControlName="dia" /><input class="mini" formControlName="mes" /><input class="mini" formControlName="anio" />
-            <label>INDICE UFV:</label><input formControlName="indiceUfv" />
-          </div>
-          <div class="fila">
-            <label>CODIGO ADI:</label><input formControlName="codigoAdi" />
-          </div>
-        </fieldset>
+    <div class="banner">
+      <span class="unidad"><b>UNIDAD:</b> val &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; no c</span>
+      <span class="titulo">ACTIVOS FIJOS</span>
+    </div>
 
-        <fieldset class="bloque">
-          <div class="fila"><label>DESCRIPCION:</label><input class="full" formControlName="descripcion" /></div>
+    <form [formGroup]="form">
 
-          <div class="fila">
-            <label>GRUPO:</label>
-            <select formControlName="grupoId" (change)="onGrupoChange()">
-              <option [ngValue]="null"></option>
-              @for (g of grupos(); track g.id) { <option [ngValue]="g.id">{{ g.descripcion }}</option> }
-            </select>
-            <label class="chk"><input type="checkbox" formControlName="depreciar" /> DEPRECIAR</label>
-            <label class="chk"><input type="checkbox" formControlName="actualizar" /> ACTUALIZAR</label>
-          </div>
+      <!-- Bloque 1 -->
+      <div class="box" style="--x:10px;--y:95px;--w:896px;--h:76px"></div>
+      <span class="p l b" style="--x:22px;--y:108px">CODIGO:</span>
+      <input class="p i" style="--x:135px;--y:104px;--w:189px" formControlName="codigo">
+      <span class="p l b" style="--x:22px;--y:136px">CODIGO ADI:</span>
+      <input class="p i" style="--x:135px;--y:133px;--w:189px" formControlName="codigoAdi">
+      <span class="p l" style="--x:443px;--y:108px">INCORPORACION:</span>
+      <input class="p i c" style="--x:577px;--y:106px;--w:34px" formControlName="dia" placeholder="00">
+      <input class="p i c" style="--x:615px;--y:106px;--w:34px" formControlName="mes" placeholder="00">
+      <input class="p i c" style="--x:655px;--y:106px;--w:46px" formControlName="anio" placeholder="0000">
+      <span class="p l" style="--x:725px;--y:108px">INDICE UFV:</span>
+      <input class="p i" style="--x:822px;--y:106px;--w:70px" formControlName="indiceUfv">
 
-          <div class="fila">
-            <label>AUXILIAR:</label>
-            <select formControlName="auxiliarId">
-              <option [ngValue]="null"></option>
-              @for (a of auxiliares(); track a.id) { <option [ngValue]="a.id">{{ a.descripcion }}</option> }
-            </select>
-            <span class="estado">ELABORADO</span>
-          </div>
+      <!-- Bloque 2 -->
+      <div class="box" style="--x:10px;--y:176px;--w:896px;--h:333px"></div>
+      <span class="p l" style="--x:20px;--y:187px">DESCRIPCION:</span>
+      <input class="p i" style="--x:135px;--y:182px;--w:767px;--h:22px" formControlName="descripcion">
 
-          <div class="fila">
-            <label>OFICINA:</label>
-            <select formControlName="oficinaId" (change)="onOficinaChange()">
-              <option [ngValue]="null"></option>
-              @for (o of oficinas(); track o.id) { <option [ngValue]="o.id">{{ o.descripcion }}</option> }
-            </select>
-          </div>
+      <span class="p l" style="--x:20px;--y:222px">GRUPO:</span>
+      <select class="p i" style="--x:135px;--y:211px;--w:428px;--h:22px" formControlName="grupoId" (change)="onGrupoChange()">
+        <option [ngValue]="null"></option>
+        @for (g of grupos(); track g.id) { <option [ngValue]="g.id">{{ g.descripcion }}</option> }
+      </select>
 
-          <div class="fila">
-            <label>RESPONSABLE:</label>
-            <select formControlName="responsableId">
-              <option [ngValue]="null"></option>
-              @for (r of responsables(); track r.id) { <option [ngValue]="r.id">{{ r.nombre }}</option> }
-            </select>
-          </div>
+      <span class="p l" style="--x:20px;--y:252px">AUXILIAR:</span>
+      <select class="p i" style="--x:135px;--y:241px;--w:428px;--h:22px" formControlName="auxiliarId">
+        <option [ngValue]="null"></option>
+        @for (a of auxiliares(); track a.id) { <option [ngValue]="a.id">{{ a.descripcion }}</option> }
+      </select>
 
-          <div class="fila"><label>CARGO:</label><input class="full" formControlName="cargo" readonly /></div>
-          <!-- ESTADO ACTIVO, OBSERVACIONES, ID BIEN, ORG. FINANCIADOR, NRO CONVENIO: igual que ya los tienes -->
+      <span class="p l" style="--x:20px;--y:283px">OFICINA:</span>
+      <select class="p i" style="--x:135px;--y:272px;--w:428px;--h:22px" formControlName="oficinaId" (change)="onOficinaChange()">
+        <option [ngValue]="null"></option>
+        @for (o of oficinas(); track o.id) { <option [ngValue]="o.id">{{ o.descripcion }}</option> }
+      </select>
 
-          <div class="fila numeros">
-            <div><label>COSTO INICIAL</label><input type="number" formControlName="costoInicial" /></div>
-            <div><label>DEP ACU INICIAL</label><input type="number" formControlName="depAcuInicial" /></div>
-            <div><label>FACTOR ACTUAL</label><input type="number" formControlName="factorActual" /></div>
-            <div><label>VALOR ACTUAL:</label><input formControlName="valorActual" readonly /></div>
-          </div>
-        </fieldset>
+      <span class="p l" style="--x:20px;--y:314px">RESPONSABLE:</span>
+      <select class="p i" style="--x:135px;--y:303px;--w:428px;--h:22px" formControlName="responsableId">
+        <option [ngValue]="null"></option>
+        @for (r of responsables(); track r.id) { <option [ngValue]="r.id">{{ r.nombre }}</option> }
+      </select>
 
-        <fieldset class="bloque">
-          <div class="fila numeros">
-            <div><label>VIDA (años)</label><input type="number" formControlName="vidaAnios" /></div>
-            <div><label>% DEPRECIA.</label><input type="number" formControlName="porcDep" /></div>
-            <div><label>DEP. GESTION</label><input formControlName="depGestion" readonly /></div>
-            <div><label>DEP. ACUMULADA:</label><input formControlName="depAcumulada" readonly /></div>
-            <div><label>VALOR NETO:</label><input formControlName="valorNeto" readonly /></div>
-          </div>
-        </fieldset>
+      <span class="p l" style="--x:22px;--y:343px">CARGO:</span>
+      <input class="p i" style="--x:135px;--y:332px;--w:767px;--h:20px" formControlName="cargo" readonly>
 
-        <footer class="nav-bar">
-          <button type="button">Primero</button><button type="button">Anterior</button>
-          <button type="button" disabled>Siguiente</button><button type="button" disabled>Ultimo</button>
-          <button type="button" class="aprobar">Aprobar</button>
-        </footer>
-      </form>
-    </section>
+      <span class="p l" style="--x:20px;--y:371px">ESTADO ACTIVO:</span>
+      <select class="p i" style="--x:135px;--y:360px;--w:428px;--h:22px" formControlName="estadoActivo">
+        <option [ngValue]="null"></option>
+      </select>
 
-    <!-- Columna derecha: botones (HERMANA del panel-form) -->
-    <aside class="panel-botones">
-      <button type="button">Nuevo</button>
-      <button type="button">Modificar</button>
-      <button type="button">Duplicar</button>
-      <button type="button">Transferer</button>
-      <button type="button">Buscar</button>
-      <button type="button" disabled>Eliminar</button>
-      <button type="button" disabled>Cancel</button>
-      <button type="button" class="salir" (click)="cerrarVentana()">Salir</button>
-    </aside>
+      <span class="p l" style="--x:20px;--y:400px">OBSERVACIONES:</span>
+      <textarea class="p i" style="--x:135px;--y:390px;--w:428px;--h:56px" formControlName="observaciones"></textarea>
+
+      <label class="p chk" style="--x:587px;--y:213px"><input type="checkbox" formControlName="depreciar"> DEPRECIAR</label>
+      <label class="p chk" style="--x:752px;--y:213px"><input type="checkbox" formControlName="actualizar"> ACTUALIZAR</label>
+      <span class="p elaborado" style="--x:587px;--y:252px">ELABORADO</span>
+
+      <span class="p l" style="--x:587px;--y:371px">ID BIEN:</span>
+      <input class="p i" style="--x:719px;--y:360px;--w:182px;--h:22px" formControlName="idBien">
+      <span class="p l" style="--x:587px;--y:400px">ORG.FINANCIADOR:</span>
+      <select class="p i" style="--x:719px;--y:389px;--w:182px;--h:22px" formControlName="orgFinanciador"><option [ngValue]="null"></option></select>
+      <span class="p l" style="--x:587px;--y:430px">NRO CONVENIO:</span>
+      <input class="p i" style="--x:719px;--y:419px;--w:182px;--h:22px" formControlName="nroConvenio">
+
+      <span class="p l" style="--x:42px;--y:462px">COSTO INICIAL</span>
+      <input class="p i r" style="--x:30px;--y:474px;--w:112px;--h:24px" type="number" formControlName="costoInicial">
+      <span class="p l" style="--x:222px;--y:463px">DEP.ACU INICIAL</span>
+      <input class="p i r" style="--x:214px;--y:474px;--w:112px;--h:24px" type="number" formControlName="depAcuInicial">
+      <span class="p l" style="--x:393px;--y:463px">FACTOR ACTUAL</span>
+      <input class="p i r" style="--x:407px;--y:474px;--w:74px;--h:24px" type="number" formControlName="factorActual">
+      <span class="p l" style="--x:587px;--y:484px">VALOR ACTUAL:</span>
+      <input class="p i r" style="--x:719px;--y:474px;--w:182px;--h:22px" formControlName="valorActual" readonly>
+
+      <!-- Bloque 3 -->
+      <div class="box" style="--x:10px;--y:516px;--w:896px;--h:129px"></div>
+      <span class="p l" style="--x:587px;--y:540px">DEP.ACUMULADA:</span>
+      <input class="p i r" style="--x:719px;--y:530px;--w:180px;--h:20px" formControlName="depAcumulada" readonly>
+      <span class="p l" style="--x:52px;--y:558px">VIDA</span>
+      <input class="p i r" style="--x:47px;--y:570px;--w:37px;--h:20px" type="number" formControlName="vidaAnios">
+      <span class="p l" style="--x:97px;--y:580px">Años</span>
+      <input class="p i r" style="--x:155px;--y:570px;--w:36px;--h:20px" type="number" formControlName="vidaDias">
+      <span class="p l" style="--x:203px;--y:580px">dias</span>
+      <span class="p l" style="--x:252px;--y:558px">% DEPRECIA.</span>
+      <input class="p i r" style="--x:273px;--y:570px;--w:56px;--h:20px" type="number" formControlName="porcDep">
+      <span class="p l" style="--x:424px;--y:558px">DEP.GESTION</span>
+      <input class="p i r" style="--x:414px;--y:570px;--w:110px;--h:20px" formControlName="depGestion" readonly>
+      <span class="p l" style="--x:587px;--y:574px">VALOR NETO:</span>
+      <input class="p i r" style="--x:719px;--y:564px;--w:180px;--h:20px" formControlName="valorNeto" readonly>
+
+      <div class="hsep" style="--x:10px;--y:594px;--w:896px"></div>
+      <div class="vsep" style="--x:152px;--y:594px;--h:51px"></div>
+      <div class="vsep" style="--x:230px;--y:594px;--h:51px"></div>
+      <div class="vsep" style="--x:408px;--y:594px;--h:51px"></div>
+      <div class="vsep" style="--x:536px;--y:594px;--h:51px"></div>
+      <div class="vsep" style="--x:702px;--y:594px;--h:51px"></div>
+
+      <span class="p l b" style="--x:22px;--y:612px">CALCULADOS A:</span>
+      <span class="p l" style="--x:161px;--y:612px">DIA</span>
+      <input class="p i c" style="--x:196px;--y:608px;--w:28px;--h:20px" formControlName="calcDia">
+      <span class="p l" style="--x:241px;--y:612px">MES</span>
+      <input class="p i c" style="--x:290px;--y:608px;--w:28px;--h:20px" formControlName="calcMes">
+      <span class="p gris" style="--x:308px;--y:608px">DICIEMBRE</span>
+      <span class="p l" style="--x:427px;--y:612px">AÑO</span>
+      <input class="p i c" style="--x:474px;--y:608px;--w:50px;--h:20px" formControlName="calcAnio">
+      <span class="p l b" style="--x:548px;--y:612px">UFV:</span>
+      <input class="p i c" style="--x:604px;--y:608px;--w:80px;--h:20px" formControlName="ufv">
+      <button type="button" class="p btn-hoy" style="--x:738px;--y:608px;--w:145px;--h:22px" (click)="hoy()">Hoy</button>
+
+      <!-- Navegación -->
+      <div class="box" style="--x:10px;--y:649px;--w:896px;--h:40px"></div>
+      <div class="vsep" style="--x:774px;--y:649px;--h:40px"></div>
+      <button type="button" class="p nav" style="--x:308px;--y:664px;--w:76px">Primero</button>
+      <button type="button" class="p nav" style="--x:398px;--y:664px;--w:76px">Anterior</button>
+      <button type="button" class="p nav" style="--x:487px;--y:664px;--w:76px" disabled>Siguiente</button>
+      <button type="button" class="p nav" style="--x:578px;--y:664px;--w:76px" disabled>Ultimo</button>
+      <button type="button" class="p aprobar" style="--x:790px;--y:657px;--w:103px;--h:28px">Aprobar</button>
+    </form>
+
+    <!-- Panel derecho -->
+    <div class="side">
+      <button type="button" class="sb" style="--y:10px"><i>📄</i>Nuevo</button>
+      <button type="button" class="sb" style="--y:80px"><i>📝</i>Modificar</button>
+      <button type="button" class="sb" style="--y:150px"><i>📑</i>Duplicar</button>
+      <button type="button" class="sb" style="--y:220px"><i>🔁</i>Transferer</button>
+      <button type="button" class="sb" style="--y:290px"><i>🔍</i>Buscar</button>
+      <button type="button" class="sb" style="--y:360px" disabled><i>⬛</i>Eliminar</button>
+      <button type="button" class="sb" style="--y:430px" disabled><i>⬛</i>Cancel</button>
+      <button type="button" class="sb salir" (click)="cerrarVentana()"><i>🚪</i>Salir</button>
+    </div>
 
   </div>
 </div>
