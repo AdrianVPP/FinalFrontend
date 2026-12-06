@@ -28,12 +28,23 @@ export class LoginPage {
       this.form.markAllAsTouched();
       return;
     }
+
     this.error.set(null);
     this.loading.set(true);
+
+    // Hacemos un log para ver qué estamos enviando exactamente
+    console.log('Enviando credenciales:', this.form.getRawValue());
+
     this.auth.login(this.form.getRawValue()).subscribe({
-      next: () => this.router.navigateByUrl('/home'),
+      next: () => {
+        this.loading.set(false); // Importante: quitar el estado de carga
+        console.log('¡Login exitoso! Redirigiendo a /home...');
+        this.router.navigateByUrl('/home');
+      },
       error: (err: HttpErrorResponse) => {
         this.loading.set(false);
+        console.error('Error capturado en LoginPage:', err);
+
         this.error.set(
           err.status === 401 || err.status === 403
             ? 'Usuario o contraseña incorrectos'
