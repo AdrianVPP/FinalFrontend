@@ -1,121 +1,21 @@
-<div class="vsiaf-window">
-  <!-- Cabecera de la ventana -->
-  <div class="window-title">ADMINISTRACIÓN DE ACTIVOS FIJOS</div>
+<!-- Envolvemos todo en un contenedor que se pueda mover -->
+<div class="draggable-window" appDraggable>
 
-  <div class="window-content">
-    <!-- Barra superior de Entidad/Unidad -->
-    <div class="top-bar">
-      <span>UNIDAD: <strong>val</strong></span>
-      <span>no c []</span>
-    </div>
+  <div class="vsiaf-window">
+    <!-- Cabecera de la ventana (esta parte es la que sueles usar para arrastrar) -->
+    <div class="window-title">ADMINISTRACIÓN DE ACTIVOS FIJOS</div>
 
-    <div class="main-title">ACTIVOS FIJOS</div>
+    <div class="window-content">
+      <!-- ... TODO el contenido que ya te pasé (la barra superior, el form, etc.) ... -->
 
-    <form [formGroup]="form" class="form-container">
-
-      <!-- SECCIÓN 1: CABECERA -->
-      <div class="panel">
-        <div class="row">
-          <div class="form-group"><label>CÓDIGO:</label><input formControlName="codigo"></div>
-          <div class="form-group"><label>CODIGO Adt:</label><input formControlName="codigoAdt"></div>
-          <div class="form-group ml-auto">
-            <label>INCORPORACIÓN:</label>
-            <input formControlName="incorporacionDia" class="short">
-            <input formControlName="incorporacionMes" class="short">
-            <input formControlName="incorporacionAnio" class="short">
-          </div>
-          <div class="form-group"><label>INDICE UFV:</label><input formControlName="indiceUfv" class="short"></div>
+      <!-- Barra inferior con los botones -->
+      <div class="bottom-bar">
+        <!-- ... tus botones de Primero, Anterior, etc. ... -->
+        <div class="action-buttons">
+          <button type="button" class="btn-salir" (click)="cerrarVentana()">Salir</button>
         </div>
       </div>
-
-      <!-- SECCIÓN 2: DATOS DEL ACTIVO -->
-      <div class="panel">
-        <div class="row">
-          <div class="form-group full-width"><label>DESCRIPCION:</label><input formControlName="descripcion" class="full"></div>
-        </div>
-        <div class="row">
-          <div class="form-group"><label>GRUPO:</label><select formControlName="grupo"></select></div>
-          <div class="form-group checkbox-group">
-            <label><input type="checkbox" formControlName="deprecia"> DEPRECIAR</label>
-            <label><input type="checkbox" formControlName="actualizar"> ACTUALIZAR</label>
-          </div>
-        </div>
-        <div class="row">
-          <div class="form-group"><label>AUXILIAR:</label><select formControlName="auxiliar"></select></div>
-          <div class="form-group"><label>OFICINA:</label><select formControlName="oficina"></select></div>
-          <div class="form-group"><label>RESPONSABLE:</label><select formControlName="responsable"></select></div>
-          <div class="form-group"><label>CARGO:</label><input formControlName="cargo"></div>
-        </div>
-        <div class="row">
-          <div class="form-group"><label>ESTADO ACTIVO:</label><input formControlName="estadoActivo"></div>
-          <div class="form-group"><label>ID BIEN:</label><input formControlName="idBien"></div>
-        </div>
-        <div class="row">
-          <div class="form-group full-width">
-            <label>OBSERVACIONES:</label>
-            <textarea formControlName="observaciones" rows="2"></textarea>
-          </div>
-          <div class="form-group">
-            <label>ORG.FINANCIADOR:</label><select formControlName="orgFinanciador"></select>
-            <label>NRO CONVENIO:</label><input formControlName="nroConvenio">
-          </div>
-        </div>
-      </div>
-
-      <!-- SECCIÓN 3: DATOS FINANCIEROS -->
-      <div class="panel">
-        <div class="row">
-          <div class="form-group"><label>COSTO INICIAL</label><input formControlName="costoInicial" class="short"></div>
-          <div class="form-group"><label>DEP.ACU INICIAL</label><input formControlName="depAcuInicial" class="short"></div>
-          <div class="form-group"><label>FACTOR ACTUAL</label><input formControlName="factorActual" class="short"></div>
-          <div class="form-group ml-auto"><label>VALOR ACTUAL:</label><input formControlName="valorActual" class="short"></div>
-        </div>
-
-        <div class="row">
-          <div class="form-group"><label>VIDA</label><input formControlName="vidaAnios" class="short"> Años <input formControlName="vidaDias" class="short"> días</div>
-          <div class="form-group"><label>% DEPRECIA.</label><input formControlName="porcentajeDepreciacion" class="short"></div>
-          <div class="form-group"><label>DEP.GESTION</label><input formControlName="depGestion" class="short"></div>
-          <div class="form-group ml-auto"><label>DEP.ACUMULADA:</label><input formControlName="depAcumulada" class="short"></div>
-        </div>
-        <div class="row">
-          <div class="form-group ml-auto"><label>VALOR NETO:</label><input formControlName="valorNeto" class="short"></div>
-        </div>
-      </div>
-
-      <!-- SECCIÓN 4: CALCULADOS A -->
-      <div class="panel calc-panel">
-        <label>CALCULADOS A:</label>
-        <span>DIA</span> <input formControlName="calcDia" class="tiny">
-        <span>MES</span> <input formControlName="calcMes" class="tiny">
-        <span>AÑO</span> <input formControlName="calcAnio" class="tiny">
-        <span>UFV:</span> <input formControlName="calcUfv" class="tiny">
-        <button type="button" class="btn-hoy">Hoy</button>
-      </div>
-    </form>
-  </div>
-
-  <!-- PANEL LATERAL DE BOTONES -->
-  <div class="sidebar">
-    <button type="button" class="side-btn"><i class="icon-doc"></i>Nuevo</button>
-    <button type="button" class="side-btn"><i class="icon-edit"></i>Modificar</button>
-    <button type="button" class="side-btn"><i class="icon-copy"></i>Duplicar</button>
-    <button type="button" class="side-btn"><i class="icon-transfer"></i>Transferir</button>
-    <button type="button" class="side-btn"><i class="icon-search"></i>Buscar</button>
-    <button type="button" class="side-btn"><i class="icon-delete"></i>Eliminar</button>
-    <button type="button" class="side-btn"><i class="icon-cancel"></i>Cancel</button>
-  </div>
-
-  <!-- BOTONES INFERIORES -->
-  <div class="bottom-bar">
-    <div class="nav-buttons">
-      <button type="button">Primero</button>
-      <button type="button">Anterior</button>
-      <button type="button" disabled>Siguiente</button>
-      <button type="button" disabled>Último</button>
-    </div>
-    <div class="action-buttons">
-      <button type="button" class="btn-aprobar">Aprobar</button>
-      <button type="button" class="btn-salir">Salir</button>
     </div>
   </div>
+
 </div>

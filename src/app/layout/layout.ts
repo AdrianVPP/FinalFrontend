@@ -3,6 +3,7 @@ import { Router, RouterOutlet } from '@angular/router';
 import { AuthService } from '@core/auth/auth.service';
 import { AboutDialog } from './about-dialog/about-dialog';
 import { DialogHost } from '../shared/dialog-host';
+
 interface MenuItem {
   label: string;
   /** Índice de la letra subrayada (atajo). */
@@ -45,7 +46,7 @@ export class Layout {
   }')`;
 
   protected readonly menu: MenuItem[] = [
-    { label: 'Activos Fijos', mnemonic: 0 },
+    { label: 'Activos Fijos', mnemonic: 0, route: '/activosfijos'},
     { label: 'Grupos y Auxiliares', mnemonic: 0, route: '/grupos' },
     { label: 'Oficinas y Responsables', mnemonic: 0 },
     { label: 'Generar Reportes', mnemonic: 8 },
