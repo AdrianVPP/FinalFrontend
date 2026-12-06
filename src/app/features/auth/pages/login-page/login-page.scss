@@ -1,112 +1,59 @@
-:host {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 100dvh;
-  font-family: Arial, Helvetica, sans-serif;
-  font-size: 13px;
+.window-container {
+  width: 500px;
+  margin: 50px auto;
+  border: 1px solid #000;
+  background-color: #fff;
+  box-shadow: 2px 2px 5px rgba(0,0,0,0.3);
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
 }
 
-.window {
-  width: 474px;
-  border: 1px solid #b9c2cc;
-  background: #fff;
-  box-shadow: 1px 1px 0 #888;
+.window-header {
+  background-color: #a0c0e0; /* Azul clásico */
+  padding: 5px 10px;
+  font-weight: bold;
+  font-size: 14px;
+  border-bottom: 1px solid #000;
 }
 
-.titlebar {
-  background: #adc6e3;
-  padding: 3px;
-  font-size: 12px;
-  color: #000;
+.window-body {
+  padding: 10px;
+  background-color: #f0f0f0;
 }
 
-.brand {
-  margin-top: 2px;
-}
-
-.brand img {
-  display: block;
+.banner {
   width: 100%;
-  height: auto;
+  display: block;
+  margin-bottom: 10px;
 }
 
-.login {
-  width: 314px;
-  margin: 18px auto 0;
-  padding-bottom: 8px;
-  background: #c5e0ff;
-  border-radius: 8px;
-  overflow: hidden;
+.login-form {
+  background-color: #e0e8f0;
+  padding: 15px;
+  border: 1px solid #ccc;
 }
 
-.login-title {
-  margin: 0 0 6px;
-  padding: 2px 8px 0;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 15px;
-  color: #003f87;
-}
-
-.login-title::after {
-  content: '';
-  flex: 1;
-  border-top: 1px solid #1a7ae0;
-  margin-top: 2px;
-}
+h3 { margin-top: 0; color: #000; }
 
 .row {
   display: flex;
-  align-items: center;
   justify-content: space-between;
-  padding: 4px 8px;
-  color: #1a7ae0;
-}
-
-.row input {
-  width: 124px;
-  height: 17px;
-  border: 2px inset #aaa;
-  background: #fff;
-}
-
-.error {
-  margin: 2px 8px;
-  color: #b00020;
-  font-size: 12px;
-}
-
-.actions {
-  display: flex;
+  margin-bottom: 10px;
   align-items: center;
-  justify-content: space-between;
-  margin-top: 6px;
-  padding: 6px 8px 0;
-  border-top: 1px solid #aacbee;
-  color: #003f87;
+
+  label { font-size: 14px; }
+  input { width: 200px; border: 1px solid #777; }
 }
 
-.actions button {
-  padding: 2px 8px;
-  border: 2px outset #bbb;
-  background: linear-gradient(#e8f1fb, #8fb4dd);
+.error-msg {
+  color: red;
   font-size: 12px;
-  cursor: pointer;
+  margin-bottom: 10px;
 }
 
-.actions button:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
-.footer {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 33px 2px 2px;
-  padding: 14px 20px;
-  background: #03366b;
-  color: #fff;
+.buttons {
+  text-align: right;
+  button {
+    padding: 2px 15px;
+    cursor: pointer;
+  }
 }

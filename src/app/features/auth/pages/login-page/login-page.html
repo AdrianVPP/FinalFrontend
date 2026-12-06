@@ -1,38 +1,32 @@
-<div class="login-container">
-  <div class="login-header">
-    <h2>INGRESE SU IDENTIFICACIÓN</h2>
+<div class="window-container">
+  <div class="window-header">
+    <span>INGRESE SU IDENTIFICACIÓN</span>
   </div>
 
-  <div class="login-body">
-    <h3>Login</h3>
+  <div class="window-body">
+    <!-- Aquí va tu banner si lo tienes -->
+    <img src="assets/banner2vsiaf.jpg" alt="Banner" class="banner" />
 
-    <!-- Formulario reactivo -->
-    <form class="login" [formGroup]="form" (ngSubmit)="submit()">
+    <form [formGroup]="form" (ngSubmit)="submit()" class="login-form">
+      <h3>Login</h3>
 
-      <div class="form-group">
+      <div class="row">
         <label>Nombre del Usuario:</label>
         <input type="text" formControlName="username" />
       </div>
 
-      <div class="form-group">
+      <div class="row">
         <label>Contraseña:</label>
         <input type="password" formControlName="password" />
       </div>
 
-      <!-- Mensaje de error usando Signals -->
-      @if (error(); as message) {
-      <div class="error-message" style="color: red; font-size: 12px; margin-top: 5px;">
-        {{ message }}
-      </div>
+      @if (error()) {
+      <div class="error-msg">Usuario o contraseña incorrectos</div>
       }
 
-      <div class="form-actions">
-        <!-- Botón deshabilitado si loading es true -->
-        <button type="submit" [disabled]="loading()">
-          {{ loading() ? 'Ingresando...' : 'Aceptar' }}
-        </button>
+      <div class="buttons">
+        <button type="submit" [disabled]="loading()">Aceptar</button>
       </div>
-
     </form>
   </div>
 </div>
