@@ -34,7 +34,7 @@ export class AuthService {
 
     // Mapeo para Spring Boot
     const payload = {
-      usuario: credentials.username,
+      usuario: credentials.username, // Si tu formulario usa 'username'
       password: credentials.password,
     };
 
