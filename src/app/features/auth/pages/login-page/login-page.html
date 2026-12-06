@@ -1,36 +1,38 @@
-<section class="window">
-  <div class="titlebar">INGRESE SU IDENTIFICACION</div>
-
-  <div class="brand">
-    <img src="assets/images/banner2vsiaf.jpg" alt="vSIAF - Sistema de Activos Fijos" />
+<div class="login-container">
+  <div class="login-header">
+    <h2>INGRESE SU IDENTIFICACIÓN</h2>
   </div>
 
-  <form class="login" [formGroup]="form" (ngSubmit)="submit()">
-    <h2 class="login-title">Login</h2>
+  <div class="login-body">
+    <h3>Login</h3>
 
-    <label class="row">
-      <span>Nombre del Usuario:</span>
-      <input type="text" formControlName="username" autocomplete="username" />
-    </label>
+    <!-- Formulario reactivo -->
+    <form class="login" [formGroup]="form" (ngSubmit)="submit()">
 
-    <label class="row">
-      <span>Contraseña:</span>
-      <input type="password" formControlName="password" autocomplete="current-password" />
-    </label>
+      <div class="form-group">
+        <label>Nombre del Usuario:</label>
+        <input type="text" formControlName="username" />
+      </div>
 
-    @if (error(); as message) {
-    <p class="error" role="alert">{{ message }}</p>
-    }
+      <div class="form-group">
+        <label>Contraseña:</label>
+        <input type="password" formControlName="password" />
+      </div>
 
-    <div class="actions">
-      <strong>NOTA: Es sensible al contexto</strong>
-      <button type="submit" [disabled]="loading()">Aceptar</button>
-    </div>
-  </form>
+      <!-- Mensaje de error usando Signals -->
+      @if (error(); as message) {
+      <div class="error-message" style="color: red; font-size: 12px; margin-top: 5px;">
+        {{ message }}
+      </div>
+      }
 
-  <footer class="footer">
-    <strong>vSIAF versión 3.2</strong>
-    <strong>Copyright © 1999-2013 DGSGIF</strong>
-    <strong>Todos los derechos reservados</strong>
-  </footer>
-</section>
+      <div class="form-actions">
+        <!-- Botón deshabilitado si loading es true -->
+        <button type="submit" [disabled]="loading()">
+          {{ loading() ? 'Ingresando...' : 'Aceptar' }}
+        </button>
+      </div>
+
+    </form>
+  </div>
+</div>
