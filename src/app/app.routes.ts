@@ -22,6 +22,11 @@ export const routes: Routes = [
         path: 'grupos',
         loadComponent: () => import('./features/grupos/grupos').then((m) => m.GruposComponent),
       },
+      {
+        path: 'activos-fijos',
+        loadComponent: () =>
+          import('./features/activosfijos/activos-fijos').then((m) => m.ActivosFijosComponent),
+      },
     ],
   },
   { path: '**', redirectTo: 'login' },
