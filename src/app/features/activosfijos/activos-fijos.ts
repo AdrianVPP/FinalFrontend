@@ -79,7 +79,17 @@ export class ActivosFijosComponent {
     console.log('Oficina cambiada a:', this.form.value.oficinaId);
     // Aquí podrías filtrar los responsables según la oficina
   }
+  meses = ['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO',
+    'AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
 
+  hoy() {
+    const d = new Date();
+    this.form.patchValue({
+      calcDia: String(d.getDate()).padStart(2, '0'),
+      calcMes: String(d.getMonth() + 1),
+      calcAnio: String(d.getFullYear())
+    });
+  }
   protected cerrarVentana() {
     // Vuelve a la pantalla anterior (el Layout)
     this.location.back();
