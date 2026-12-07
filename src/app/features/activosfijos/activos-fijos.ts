@@ -570,7 +570,7 @@ export class ActivosFijosComponent {
         };
       });
 
-    this.http.get<any>(`${this.api}/grupos-contables/v1`).subscribe({
+    this.http.get<any>(`${this.api}/grupos-contables`).subscribe({
       next: (res: any) => {
         const lista = Array.isArray(res) ? res : (res?.content ?? res?.data ?? []);
         this.grupos.set(normGrupo(lista));
