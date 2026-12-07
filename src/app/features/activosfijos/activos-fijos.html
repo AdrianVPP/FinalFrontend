@@ -289,10 +289,13 @@
 
   <!-- Diálogo de Búsqueda (ÚNICO, al final y fuera del form) -->
   @if (dialogoBuscar()) {
-  <div class="modal" style="position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center;">
-    <div class="modal-box" style="width: 800px; max-height: 90vh; overflow-y: auto; background: #f0f0f0; border: 1px solid #5b7a99; box-shadow: 3px 3px 10px rgba(0,0,0,0.4);">
+  <div class="modal" style="position: fixed; inset: 0; z-index: 9999; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center;">
 
-      <div class="modal-title" style="background: #000; color: #fff; padding: 3px 8px; font-weight: bold; display: flex; justify-content: space-between;">
+    <!-- 👇 Agrega appDraggable=".search-title" al modal-box -->
+    <div class="modal-box" appDraggable=".search-title" style="width: 800px; max-height: 90vh; overflow-y: auto; background: #f0f0f0; border: 1px solid #5b7a99; box-shadow: 3px 3px 10px rgba(0,0,0,0.4);">
+
+      <!-- 👇 La barra de título debe tener la clase "search-title" -->
+      <div class="modal-title search-title" style="background: #000; color: #fff; padding: 3px 8px; font-weight: bold; display: flex; justify-content: space-between; cursor: move;">
         <span>SELECCIÓN DE CRITERIO DE BÚSQUEDA</span>
         <button type="button" (click)="cerrarBuscar()" style="background: transparent; border: none; color: white; cursor: pointer;">✖</button>
       </div>
