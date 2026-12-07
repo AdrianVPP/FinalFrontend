@@ -12,7 +12,7 @@ export const routes: Routes = [
   {
     path: '',
     component: Layout,
-    canActivate: [authGuard],
+    // canActivate: [authGuard], // <--- COMENTA ESTA LÍNEA
     children: [
       {
         path: 'home',
@@ -26,6 +26,13 @@ export const routes: Routes = [
         path: 'activos-fijos',
         loadComponent: () =>
           import('./features/activosfijos/activos-fijos').then((m) => m.ActivosFijosComponent),
+      },
+      {
+        path: 'oficinas-responsables',
+        loadComponent: () =>
+          import('./features/oficinas/oficinas-responsables').then(
+            (m) => m.OficinasResponsablesComponent,
+          ),
       },
     ],
   },

@@ -1,99 +1,582 @@
-import { Component, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { CommonModule, Location } from '@angular/common';
-import { Router } from '@angular/router';
+import { Component, computed, inject, signal } from '@angular/core';
+import { FormBuilder, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { Location, CommonModule } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
+import { DraggableDirective } from '../../shared/draggable.directive';
+import { debounceTime, merge } from 'rxjs';
 
+type Modo = 'consulta' | 'nuevo' | 'modificar';
+type EstadoReg = 'ELABORADO' | 'APROBADO';
+
+// Interfaces para tipar los catálogos
+export interface GrupoItem {
+  id: number;
+  descripcion: string;
+  vidaUtil: number;
+  deprecia: boolean;
+  actualiza: boolean;
+}
+export interface AuxiliarItem {
+  id: number;
+  descripcion: string;
+}
+export interface GrupoItem {
+  id: number;
+  descripcion: string;
+  vidaUtil: number;
+  deprecia: boolean;
+  actualiza: boolean;
+  auxiliares: any[]; // 👈 AÑADE ESTA LÍNEA
+}
 @Component({
   selector: 'app-activos-fijos',
   standalone: true,
-  imports: [ReactiveFormsModule, CommonModule],
+  imports: [ReactiveFormsModule, FormsModule, CommonModule, DraggableDirective],
   templateUrl: './activos-fijos.html',
   styleUrl: './activos-fijos.scss',
 })
-
 export class ActivosFijosComponent {
   private fb = inject(FormBuilder);
   private location = inject(Location);
-  private router = inject(Router);
+  private http = inject(HttpClient);
 
-  // 1. Signals para las listas de los combos (Selects)
-  // En un caso real, aquí llamarías a tus servicios HTTP en el ngOnInit()
-  protected readonly grupos = signal<any[]>([
-    { id: 1, nombre: 'EDIFICACIONES' },
-    { id: 2, nombre: 'MUEBLES Y ENSERES' },
-  ]);
+  // Cámbialo a esto:
+  private readonly api = 'https://final-tq59.onrender.com/api/v1';
+  // ───────────── SEÑALES PARA LOS CATÁLOGOS (AÑADIDAS) ─────────────
+  readonly grupos = signal<GrupoItem[]>([]);
+  readonly auxiliares = signal<AuxiliarItem[]>([]);
+  readonly oficinas = signal<any[]>([]);
+  readonly responsables = signal<any[]>([]);
 
-  protected readonly auxiliares = signal<any[]>([{ id: 1, nombre: 'AUXILIAR 1' }]);
+  readonly estadosActivo = ['Bueno', 'Regular', 'Malo'];
+  readonly orgsFinanciadores = [{ codigo: '111', nombre: 'Tesoro General de la Nación' }];
 
-  protected readonly oficinas = signal<any[]>([{ id: 1, nombre: 'OFICINA CENTRAL' }]);
+  readonly meses = [
+    'ENERO',
+    'FEBRERO',
+    'MARZO',
+    'ABRIL',
+    'MAYO',
+    'JUNIO',
+    'JULIO',
+    'AGOSTO',
+    'SEPTIEMBRE',
+    'OCTUBRE',
+    'NOVIEMBRE',
+    'DICIEMBRE',
+  ];
 
-  protected readonly responsables = signal<any[]>([{ id: 1, nombre: 'ADMINISTRADOR' }]);
+  // ───────────── Formulario ─────────────
+  private defaults() {
+    return {
+      id: null as number | null,
+      codigo: '',
+      codigoAdi: '',
+      dia: '00',
+      mes: '00',
+      anio: '0000',
+      indiceUfv: '0.00000',
+      descripcion: '',
+      grupoId: null as number | null,
+      auxiliarId: null as number | null,
+      oficinaId: null as number | null,
+      responsableId: null as number | null,
+      cargo: '',
+      estadoActivo: '',
+      observaciones: '',
+      depreciar: false,
+      actualizar: false,
+      idBien: '',
+      orgFinanciador: '',
+      nroConvenio: '',
+      costoInicial: 0,
+      depAcuInicial: 0,
+      factorActual: 1,
+      valorActual: 0,
+      vidaAnios: 0,
+      vidaDias: 0,
+      porcDep: 0,
+      depGestion: 0,
+      depAcumulada: 0,
+      valorNeto: 0,
+      calcDia: '06',
+      calcMes: '12',
+      calcAnio: '2026',
+      ufv: '0.00000',
+    };
+  }
+  readonly form = this.fb.nonNullable.group(this.defaults());
 
-  // 2. Formulario Reactivo
-  protected readonly form = this.fb.group({
-    codigo: [''],
-    codigoAdt: [''],
-    incorporacionDia: ['00'],
-    incorporacionMes: ['00'],
-    incorporacionAnio: ['0000'],
-    indiceUfv: [{ value: '0.00000', disabled: true }],
+  // ───────────── Estado de pantalla ─────────────
+  modo = signal<Modo>('consulta');
+  estadoReg = signal<EstadoReg>('ELABORADO');
+  incEspecial = signal(false);
+  registros = signal<any[]>([]);
+  idx = signal(-1);
+  agotado = signal(false);
+  aviso = signal('');
+  dialogoDuplicar = signal(false);
+  ufvManual = signal(false);
+  nuevoCodigo = '';
 
-    descripcion: [''],
-    grupoId: [''],
-    auxiliarId: [''],
-    oficinaId: [''],
-    responsableId: [''],
-    cargo: [''],
-    estadoActivo: [''],
-    observaciones: [''],
-    deprecia: [false],
-    actualizar: [false],
-    idBien: [''],
-    orgFinanciador: [''],
-    nroConvenio: [''],
+  private local = false;
+  private memoria: any[] = [];
+  private seq = 1;
 
-    costoInicial: ['0.00'],
-    depAcuInicial: ['0.00'],
-    factorActual: ['1.000000'],
-    valorActual: [{ value: '', disabled: true }],
-    vidaAnios: ['0.00'],
-    vidaDias: ['0'],
-    porcentajeDepreciacion: ['0.00'],
-    depGestion: [{ value: '0.00', disabled: true }],
-    depAcumulada: [{ value: '', disabled: true }],
-    valorNeto: [{ value: '', disabled: true }],
+  hayReg = computed(() => this.idx() >= 0);
+  editando = computed(() => this.modo() !== 'consulta');
+  puedeModificar = computed(() => !this.editando() && this.hayReg());
+  puedeEliminar = computed(
+    () => !this.editando() && this.hayReg() && this.estadoReg() === 'ELABORADO',
+  );
+  puedeAprobar = computed(
+    () => !this.editando() && this.hayReg() && this.estadoReg() === 'ELABORADO',
+  );
+  esPrimero = computed(() => this.idx() <= 0);
+  esUltimo = computed(() => this.idx() >= this.registros().length - 1);
 
-    calcDia: ['06'],
-    calcMes: ['12'],
-    calcAnio: ['2026'],
-    calcUfv: ['2.35998'],
-  });
+  private readonly calculados = [
+    'valorActual',
+    'depGestion',
+    'depAcumulada',
+    'valorNeto',
+    'cargo',
+    'vidaDias',
+    'factorActual',
+  ];
+  private readonly literales = [
+    'descripcion',
+    'estadoActivo',
+    'observaciones',
+    'idBien',
+    'orgFinanciador',
+    'nroConvenio',
+  ];
 
-  // 3. Métodos que pide el HTML
-  protected onGrupoChange() {
-    console.log('Grupo cambiado a:', this.form.value.grupoId);
-    // Aquí podrías filtrar los auxiliares según el grupo seleccionado
+  constructor() {
+    this.form.valueChanges.subscribe(() => this.calcular());
+
+    const c = this.form.controls;
+    merge(c.dia.valueChanges, c.mes.valueChanges, c.anio.valueChanges)
+      .pipe(debounceTime(400))
+      .subscribe(() => this.cargarUfvIncorporacion());
+    merge(c.calcDia.valueChanges, c.calcMes.valueChanges, c.calcAnio.valueChanges)
+      .pipe(debounceTime(400))
+      .subscribe(() => this.cargarUfvCalculo());
+
+    this.cargarCatalogos();
+    this.aplicarModo();
+    this.recargar();
   }
 
-  protected onOficinaChange() {
-    console.log('Oficina cambiada a:', this.form.value.oficinaId);
-    // Aquí podrías filtrar los responsables según la oficina
+  mesNombre() {
+    return this.meses[(Number(this.form.getRawValue().calcMes) || 1) - 1] ?? '';
   }
-  meses = ['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO',
-    'AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
+
+  private aplicarModo() {
+    const ctrls = this.form.controls as Record<string, any>;
+    for (const k of Object.keys(ctrls)) {
+      let editable = this.editando();
+      if (this.calculados.includes(k) || k === 'id') editable = false;
+      if ((k === 'ufv' || k === 'indiceUfv') && !this.ufvManual()) editable = false;
+      if (this.modo() === 'modificar') {
+        if (k === 'codigo') editable = false;
+        if (this.estadoReg() === 'APROBADO' && !this.literales.includes(k)) editable = false;
+      }
+      if (k.startsWith('calc')) editable = true;
+      editable ? ctrls[k].enable({ emitEvent: false }) : ctrls[k].disable({ emitEvent: false });
+    }
+  }
+
+  nuevo() {
+    const h = new Date();
+    this.form.reset(
+      {
+        ...this.defaults(),
+        dia: this.p2(h.getDate()),
+        mes: this.p2(h.getMonth() + 1),
+        anio: String(h.getFullYear()),
+      },
+      { emitEvent: false },
+    );
+    this.estadoReg.set('ELABORADO');
+    this.incEspecial.set(false);
+    this.auxiliares.set([]);
+    this.modo.set('nuevo');
+    this.aplicarModo();
+    this.hoy();
+    this.cargarUfvIncorporacion();
+  }
+
+  modificar() {
+    if (!this.puedeModificar()) return;
+    this.modo.set('modificar');
+    this.aplicarModo();
+  }
+
+  cancelar() {
+    this.modo.set('consulta');
+    this.aviso.set('');
+    if (this.idx() >= 0) this.mostrar(this.idx());
+    else {
+      this.form.reset(this.defaults(), { emitEvent: false });
+      this.aplicarModo();
+    }
+  }
+
+  guardar() {
+    const err = this.validar();
+    if (err) {
+      this.avisar(err);
+      return;
+    }
+
+    const raw = this.form.getRawValue();
+    const esNuevo = this.modo() === 'nuevo';
+    if (esNuevo && this.registros().some((r) => r.codigo === raw.codigo)) {
+      this.avisar('El código ya existe, no puede repetirse');
+      return;
+    }
+    const body = { ...raw, estado: this.estadoReg(), incEspecial: this.incEspecial() };
+
+    if (this.local) {
+      const reg = { ...body, id: esNuevo ? this.seq++ : raw.id };
+      this.memoria = esNuevo
+        ? [...this.memoria, reg]
+        : this.memoria.map((m) => (m.id === reg.id ? reg : m));
+      this.finGuardar(reg.id as number);
+      return;
+    }
+    const req = esNuevo
+      ? this.http.post<any>(`${this.api}/activos`, body)
+      : this.http.put<any>(`${this.api}/activos/${raw.id}`, body);
+    req.subscribe({
+      next: (r) => this.finGuardar(r.id),
+      error: (e) => this.avisar(e.status === 409 ? 'El código ya existe' : 'No se pudo guardar'),
+    });
+  }
+
+  private finGuardar(id: number) {
+    this.modo.set('consulta');
+    this.aviso.set('');
+    this.aplicarModo();
+    this.recargar(id);
+  }
+
+  private validar(): string {
+    const v = this.form.getRawValue();
+    if (!v.codigo.trim()) return 'Debe ingresar el código del activo';
+    if (!(Number(v.dia) > 0 && Number(v.mes) > 0 && Number(v.anio) > 1900))
+      return 'Fecha de incorporación inválida';
+    if (!v.descripcion.trim()) return 'Debe ingresar la descripción';
+    if (!v.grupoId) return 'Debe seleccionar un grupo contable';
+    if (!v.auxiliarId) return 'Debe seleccionar un auxiliar';
+    if (!v.oficinaId) return 'Debe seleccionar una oficina';
+    if (!v.responsableId) return 'Debe seleccionar un responsable';
+    if (!v.estadoActivo) return 'Debe seleccionar el estado del activo';
+    if (!v.orgFinanciador) return 'Debe seleccionar un Organismo Financiador';
+    if (!(Number(v.costoInicial) > 0)) return 'El costo inicial debe ser mayor a 0';
+    return '';
+  }
+
+  duplicar() {
+    if (!this.hayReg() || this.editando()) return;
+    this.nuevoCodigo = '';
+    this.dialogoDuplicar.set(true);
+  }
+
+  aceptarDuplicar() {
+    const cod = this.nuevoCodigo.trim();
+    if (!cod) return;
+    if (this.registros().some((r) => r.codigo === cod)) {
+      this.avisar('El código no puede repetirse');
+      return;
+    }
+    this.dialogoDuplicar.set(false);
+    this.form.patchValue({ id: null, codigo: cod }, { emitEvent: false });
+    this.estadoReg.set('ELABORADO');
+    this.incEspecial.set(false);
+    this.modo.set('nuevo');
+    this.aplicarModo();
+  }
+
+  eliminar() {
+    if (this.estadoReg() === 'APROBADO') {
+      this.avisar('Un activo APROBADO no se elimina');
+      return;
+    }
+    if (!this.puedeEliminar() || !confirm('¿Eliminar este activo?')) return;
+    const id = this.form.getRawValue().id;
+    if (this.local) {
+      this.memoria = this.memoria.filter((m) => m.id !== id);
+      this.recargar();
+      return;
+    }
+    this.http.delete(`${this.api}/activos/${id}`).subscribe({
+      next: () => this.recargar(),
+      error: () => this.avisar('No se pudo eliminar'),
+    });
+  }
+
+  aprobar() {
+    if (!this.puedeAprobar()) return;
+    if (!confirm('Se aprobará el registro de forma definitiva. ¿Verificó la información?')) return;
+    const id = this.form.getRawValue().id as number;
+    if (this.local) {
+      this.memoria = this.memoria.map((m) => (m.id === id ? { ...m, estado: 'APROBADO' } : m));
+      this.recargar(id);
+      return;
+    }
+    this.http.post(`${this.api}/activos/${id}/aprobar`, {}).subscribe({
+      next: () => this.recargar(id),
+      error: () => this.avisar('No se pudo aprobar'),
+    });
+  }
+
+  cerrarVentana() {
+    this.location.back();
+  }
+
+  primero() {
+    this.mostrar(0);
+  }
+  anterior() {
+    this.mostrar(Math.max(0, this.idx() - 1));
+  }
+  siguiente() {
+    this.mostrar(Math.min(this.registros().length - 1, this.idx() + 1));
+  }
+  ultimo() {
+    this.mostrar(this.registros().length - 1);
+  }
+
+  private mostrar(i: number) {
+    const r = this.registros()[i];
+    if (!r) return;
+    this.idx.set(i);
+    this.form.patchValue(r, { emitEvent: false });
+    this.estadoReg.set(r.estado ?? 'ELABORADO');
+    this.incEspecial.set(!!r.incEspecial);
+    if (r.grupoId) this.cargarAuxiliares(r.grupoId);
+    this.aplicarModo();
+    this.hoy();
+  }
+
+  private recargar(selId?: number) {
+    if (this.local) {
+      this.aplicarLista(this.memoria, selId);
+      return;
+    }
+    this.http.get<any[]>(`${this.api}/activos`).subscribe({
+      next: (l) => this.aplicarLista(l, selId),
+      error: () => {
+        this.local = true;
+        this.aplicarLista(this.memoria, selId);
+      },
+    });
+  }
+
+  private aplicarLista(l: any[], selId?: number) {
+    this.registros.set(l);
+    const i = selId ? l.findIndex((x) => x.id === selId) : l.length - 1;
+    if (i >= 0) this.mostrar(i);
+    else {
+      this.idx.set(-1);
+      this.form.reset(this.defaults(), { emitEvent: false });
+      this.estadoReg.set('ELABORADO');
+      this.incEspecial.set(false);
+      this.aplicarModo();
+    }
+  }
+
+  // ───────────── CARGA DE CATÁLOGOS CORREGIDA ─────────────
+  private cargarCatalogos() {
+    const norm = (l: any[]) =>
+      l.map((x) => ({
+        ...x,
+        id: x.id ?? x.codigo ?? x.codcont, // Asegúrate de que tome el ID correcto
+        descripcion: x.descripcion ?? x.nombre,
+      }));
+
+    // 👇 AQUÍ EL CAMBIO CLAVE: /grupos-contables en lugar de /grupos
+    this.http.get<any[]>(`${this.api}/grupos-contables`).subscribe({
+      next: (l) => this.grupos.set(norm(l)),
+      error: (err) => console.error('Error al cargar grupos', err),
+    });
+
+    this.http.get<any[]>(`${this.api}/oficinas`).subscribe({
+      next: (l) => this.oficinas.set(norm(l)),
+      error: (err) => console.error('Error al cargar oficinas', err),
+    });
+
+    this.http.get<any[]>(`${this.api}/grupos`).subscribe({
+      next: (l) => this.grupos.set(norm(l)), // Guardamos en la señal 'grupos'
+      error: () => console.error('Error al cargar grupos'),
+    });
+
+    this.http.get<any[]>(`${this.api}/oficinas`).subscribe({
+      next: (l) => this.oficinas.set(norm(l)),
+      error: () => console.error('Error al cargar oficinas'),
+    });
+  }
+
+  private cargarAuxiliares(grupoId: number | null) {
+    if (!grupoId) {
+      this.auxiliares.set([]);
+      return;
+    }
+
+    // Hacemos la petición al endpoint específico del grupo según Swagger
+    this.http.get<any>(`${this.api}/grupos-contables/${grupoId}`).subscribe({
+      next: (grupoData) => {
+        // El backend puede devolver los auxiliares con distintos nombres. Probamos todas las opciones.
+        const listaAux = grupoData.auxiliares ?? grupoData.auxiliarList ?? grupoData.auxiliaresDto ?? [];
+
+        // Normalizamos para que el HTML siempre reciba 'id' y 'descripcion'
+        const auxiliaresNormalizados = listaAux.map((x: any) => ({
+          id: x.id ?? x.codaux ?? x.codigo ?? x.codAux,
+          descripcion: x.descripcion ?? x.nombre ?? x.nombreAuxiliar ?? x.nombre_auxiliar
+        }));
+
+        this.auxiliares.set(auxiliaresNormalizados);
+      },
+      error: (err) => {
+        console.error('Error al cargar auxiliares del grupo', err);
+        this.auxiliares.set([]);
+      }
+    });
+  }
+
+
+  onGrupoChange() {
+    const id = this.form.getRawValue().grupoId;
+    const g = this.grupos().find((x) => x.id === id);
+    if (g) {
+      const vida = Number(g.vidaUtil) || 0;
+      this.form.patchValue({
+        auxiliarId: null,
+        vidaAnios: vida,
+        porcDep: vida > 0 ? +(100 / vida).toFixed(2) : 0,
+        depreciar: !!g.deprecia,
+        actualizar: !!g.actualiza,
+      });
+    }
+    this.cargarAuxiliares(id);
+  }
+
+  onOficinaChange() {
+    const id = this.form.getRawValue().oficinaId;
+    this.form.patchValue({ responsableId: null, cargo: '' }, { emitEvent: false });
+    this.http.get<any[]>(`${this.api}/responsables?oficinaId=${id}`).subscribe({
+      next: (l) => this.responsables.set(l),
+      error: () => {},
+    });
+  }
+
+  onResponsableChange() {
+    const id = this.form.getRawValue().responsableId;
+    const r = this.responsables().find((x) => x.id === id);
+    this.form.patchValue({ cargo: r?.cargo ?? '' });
+  }
 
   hoy() {
     const d = new Date();
-    this.form.patchValue({
-      calcDia: String(d.getDate()).padStart(2, '0'),
-      calcMes: String(d.getMonth() + 1),
-      calcAnio: String(d.getFullYear())
+    this.form.patchValue(
+      {
+        calcDia: this.p2(d.getDate()),
+        calcMes: this.p2(d.getMonth() + 1),
+        calcAnio: String(d.getFullYear()),
+      },
+      { emitEvent: false },
+    );
+    this.cargarUfvCalculo();
+  }
+
+  private iso(d: Date) {
+    return `${d.getFullYear()}-${this.p2(d.getMonth() + 1)}-${this.p2(d.getDate())}`;
+  }
+
+  private cargarUfv(fecha: Date, campo: 'indiceUfv' | 'ufv') {
+    this.http.get<{ indice: number }>(`${this.api}/ufv?fecha=${this.iso(fecha)}`).subscribe({
+      next: (r) => {
+        this.form.patchValue({ [campo]: Number(r.indice).toFixed(5) }, { emitEvent: false });
+        this.calcular();
+      },
+      error: () => {
+        this.ufvManual.set(true);
+        this.aplicarModo();
+        this.calcular();
+      },
     });
   }
-  protected cerrarVentana() {
-    // Vuelve a la pantalla anterior (el Layout)
-    this.location.back();
-    // O si prefieres redirigir al home explícitamente:
-    // this.router.navigate(['/home']);
+
+  private cargarUfvIncorporacion() {
+    const v = this.form.getRawValue();
+    if (!(Number(v.dia) > 0 && Number(v.mes) > 0 && Number(v.anio) > 1900)) return;
+    this.cargarUfv(new Date(+v.anio, +v.mes - 1, +v.dia), 'indiceUfv');
+  }
+
+  private cargarUfvCalculo() {
+    const v = this.form.getRawValue();
+    this.cargarUfv(new Date(+v.calcAnio, +v.calcMes - 1, +v.calcDia), 'ufv');
+  }
+
+  private p2 = (n: number) => String(n).padStart(2, '0');
+  private r2 = (n: number) => Math.round(n * 100) / 100;
+  private dias(a: Date, b: Date) {
+    return (
+      Math.floor(
+        (Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) -
+          Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) /
+          86400000,
+      ) + 1
+    );
+  }
+
+  calcular() {
+    const v = this.form.getRawValue();
+    if (!(Number(v.dia) > 0 && Number(v.mes) > 0 && Number(v.anio) > 1900)) return;
+    const inc = new Date(+v.anio, +v.mes - 1, +v.dia);
+    const cal = new Date(+v.calcAnio, +v.calcMes - 1, +v.calcDia);
+    if (isNaN(+inc) || isNaN(+cal) || cal < inc) return;
+
+    const costo = Number(v.costoInicial) || 0;
+    const vida = Number(v.vidaAnios) || 0;
+    const tasa = (Number(v.porcDep) || 0) / 100;
+    const ufvI = Number(v.indiceUfv) || 0;
+    const ufvC = Number(v.ufv) || 0;
+
+    const factor = v.actualizar && ufvI > 0 && ufvC > 0 ? +(ufvC / ufvI).toFixed(6) : 1;
+    const valorActual = this.r2(costo * factor);
+    const diasTot = this.dias(inc, cal);
+    const diasVida = Math.round(vida * 365);
+    const iniGestion = new Date(cal.getFullYear(), 0, 1);
+    const diasGest = this.dias(inc > iniGestion ? inc : iniGestion, cal);
+
+    let depGest = 0;
+    let depAcum = Number(v.depAcuInicial) || 0;
+    if (v.depreciar && vida > 0) {
+      depGest = this.r2((valorActual * tasa * Math.min(diasGest, diasVida)) / 365);
+      depAcum += this.r2((valorActual * tasa * Math.min(diasTot, diasVida)) / 365);
+    }
+    depAcum = Math.min(depAcum, Math.max(0, valorActual - 1));
+    this.agotado.set(!!v.depreciar && vida > 0 && diasTot >= diasVida);
+
+    this.form.patchValue(
+      {
+        factorActual: factor,
+        valorActual,
+        depGestion: depGest,
+        depAcumulada: this.r2(depAcum),
+        valorNeto: this.r2(valorActual - depAcum),
+        vidaDias: diasTot,
+      },
+      { emitEvent: false },
+    );
+  }
+
+  private avisar(msg: string) {
+    this.aviso.set(msg);
+    setTimeout(() => this.aviso.set(''), 4000);
   }
 }

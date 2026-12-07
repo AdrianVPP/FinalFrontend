@@ -1,0 +1,65 @@
+.floating-window { position: fixed; left: calc(50% - 456px); top: 70px; z-index: 1000; user-select: none; }
+
+.win {
+  position: relative; width: 913px; height: 637px; background: #f0f0f0;
+  border: 1px solid #7f9db9; box-shadow: 4px 6px 16px rgba(0,0,0,.4);
+  font: 13px Tahoma, 'Segoe UI', Arial, sans-serif; color: #1f5aa6; overflow: hidden;
+}
+.title-bar { height: 29px; line-height: 29px; padding-left: 5px; background: #aac4e0; color: #000; cursor: move; }
+.banner {
+  position: absolute; left: 0; top: 29px; width: 100%; height: 59px; color: #fff;
+  background: linear-gradient(#3a77b0, #12456f);
+  .unidad { position: absolute; left: 7px; top: 3px; line-height: 15px; }
+  .local  { position: absolute; right: 10px; top: 6px; font-size: 11px; color: #ffe9a8; }
+  .titulo { position: absolute; left: 0; right: 0; top: 19px; text-align: center; font-weight: bold; font-size: 18px; }
+}
+
+.p { position: absolute; left: var(--x); top: var(--y); width: var(--w, auto); height: var(--h, auto); }
+.lbl { font-weight: bold; white-space: nowrap; }
+
+.inp, .box {
+  box-sizing: border-box; border: 1px solid #9bb7d4; background: #fff; color: #000;
+  font: 13px Tahoma, Arial, sans-serif; padding: 0 5px; user-select: text;
+}
+.cream { background: #fffbd0; }
+.num { text-align: right; }
+.box { display: flex; align-items: center; &.inactivo { color: #c00; } }
+textarea.inp { padding: 3px 5px; resize: none; }
+.inp:disabled { color: #000; }
+textarea.cream:disabled, select.cream:disabled { background: #fffbd0; }
+
+.rbtn {
+  box-sizing: border-box; font: 12px Tahoma, Arial, sans-serif; color: #0b3d6e; cursor: pointer;
+  border: 1px solid #5b8fc0; background: linear-gradient(#e8f4fe, #8fc3ee);
+  &:disabled { color: #e6e6e6; background: #9aa9b8; border-color: #8a97a4; cursor: not-allowed; }
+}
+
+.tabla { overflow-y: scroll; box-sizing: border-box; background: #ffffe1; border: 1px solid #1f5a9a; }
+table { width: 100%; border-collapse: collapse; table-layout: fixed; color: #000; font-size: 12px; }
+th { position: sticky; top: 0; height: 24px; background: #fff; border: 1px solid #1f5a9a; font-weight: bold; padding: 0 4px; }
+td { height: 22px; padding: 0 4px; border: 1px solid #1f5a9a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+td input, td select { width: 100%; height: 18px; box-sizing: border-box; font-size: 12px; background: #fff; border: 1px solid #5b8fc0; }
+tr { cursor: pointer; }
+tr.sel td { background: #cfe3f8; }
+tr.sel td:first-child { background: #2b78d8; color: #fff; }
+tr.inactivo td { color: #c00; }
+tr.vacia { cursor: default; }
+
+.caja { box-sizing: border-box; border: 1px solid #1f5a9a; background: #fff; }
+.vsep { border-left: 1px solid #1f5a9a; }
+.bbtn {
+  box-sizing: border-box; padding: 0; font: 12px Tahoma, Arial, sans-serif; color: #fff; cursor: pointer;
+  border: 1px solid #06233f; background: linear-gradient(#17578c, #0b3d6e);
+  &:disabled { background: #a3a8ad; color: #dcdcdc; border-color: #8f9499; cursor: not-allowed; }
+}
+
+/* Cuadro de mensajes VSIAF */
+.modal { position: absolute; inset: 0; z-index: 40; background: rgba(0,0,0,.18);
+  display: flex; align-items: center; justify-content: center; }
+.msgbox { width: 440px; background: #f0f0f0; border: 1px solid #333; box-shadow: 3px 3px 10px rgba(0,0,0,.5); color: #000; font-size: 12px; }
+.msg-title { display: flex; justify-content: space-between; align-items: center; background: #000; color: #fff; font-weight: bold; padding: 3px 6px;
+  button { background: #000; color: #fff; border: 1px solid #fff; width: 20px; height: 18px; line-height: 14px; padding: 0; cursor: pointer; } }
+.msg-body { display: flex; align-items: center; gap: 14px; padding: 20px 16px; }
+.ico { flex: none; width: 26px; height: 26px; border-radius: 50%; background: #2b78d8; color: #fff; font-weight: bold; font-style: italic;
+  display: flex; align-items: center; justify-content: center; &.err { background: #d62d20; font-style: normal; } }
+.msg-ok { display: block; margin: 0 auto 14px; width: 90px; height: 22px; border: 1px solid #000; background: #fff; cursor: pointer; }

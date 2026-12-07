@@ -1,78 +1,52 @@
 .floating-window {
-  position: fixed;                 // el arrastre modifica left/top
-  left: calc(50% - 495px);
-  top: 20px;
+  position: absolute; top: 50px; left: 50px; width: 920px;
+  background-color: #e8e8e8; border: 1px solid #777;
+  box-shadow: 3px 3px 10px rgba(0,0,0,0.5);
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; font-size: 11px;
   z-index: 1000;
-  user-select: none;
+
+  position: fixed;       /* fixed es mejor que absolute para que no se mueva al hacer scroll */
+  top: 50%;              /* Lo baja a la mitad de la pantalla */
+  left: 50%;             /* Lo mueve a la mitad del ancho */
+  transform: translate(-50%, -50%); /* Lo centra exactamente restando la mitad de su propio tamaño */
 }
 
-.win {
-  position: relative;
-  width: 990px; height: 718px;
-  background: #fff;
-  border: 1px solid #6f9bc8;
-  box-shadow: 4px 6px 16px rgba(0,0,0,.4);
-  font: 12px Tahoma, 'Segoe UI', Arial, sans-serif;
-  color: #1f3f73;
-  overflow: hidden;
-}
+.title-bar { background: linear-gradient(#d4d0c8, #b0b0b0); padding: 3px 8px; font-weight: bold; border-bottom: 1px solid #999; cursor: move; }
+.banner { background: linear-gradient(#4a7ebb, #1e4b86); color: white; padding: 4px 8px; border-bottom: 2px solid #112a4f; text-align: center; }
+.banner-meta { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 2px; text-align: left; }
+.banner-title { font-size: 14px; font-weight: bold; letter-spacing: 1px; }
 
-.titlebar {
-  height: 32px; line-height: 32px; padding-left: 10px;
-  background: #dbe8f5; color: #222; font-size: 13px; cursor: move;
-}
-.banner {
-  position: absolute; left: 0; top: 32px; width: 910px; height: 60px;
-  background: linear-gradient(#2d6aa6, #0b3d6e);
-  color: #fff;
-  .unidad { position: absolute; left: 10px; top: 4px; }
-  .titulo { position: absolute; left: 0; right: 0; top: 28px; text-align: center; font-weight: bold; font-size: 17px; }
-}
+.content-wrapper { display: flex; padding: 5px; gap: 5px; }
+.form-main { flex: 1; display: flex; flex-direction: column; gap: 5px; }
 
-/* Elemento posicionado por variables */
-.p { position: absolute; left: var(--x); top: var(--y); width: var(--w, auto); height: var(--h, auto); }
+.box { border: 2px groove #fff; background-color: #f4f4f4; padding: 6px 10px; margin: 0; }
 
-.l { white-space: nowrap; }
+.lbl { font-weight: bold; font-size: 11px; }
+.lbl-center { font-size: 10px; font-weight: bold; margin-bottom: 2px; }
+.lbl-sm { font-size: 11px; }
 .b { font-weight: bold; }
-.box { position: absolute; left: var(--x); top: var(--y); width: var(--w); height: var(--h);
-  border: 1px solid #1f5a9a; border-radius: 6px; box-sizing: border-box; }
-.hsep { position: absolute; left: var(--x); top: var(--y); width: var(--w); border-top: 1px solid #1f5a9a; }
-.vsep { position: absolute; left: var(--x); top: var(--y); height: var(--h); border-left: 1px solid #1f5a9a; }
+.center { text-align: center; }
+.right { text-align: right; }
+.gris { background-color: #ccc; padding: 0 5px; border: 1px solid #999; font-size: 11px; line-height: 18px; }
 
-.i {
-  box-sizing: border-box; height: var(--h, 20px);
-  background: #cfe6ff; border: 1px solid #8db4dc; padding: 0 4px;
-  font: 12px Tahoma, Arial, sans-serif; color: #000; user-select: text;
-  &.c { text-align: center; }
-  &.r { text-align: right; }
-}
-textarea.i { resize: none; padding: 2px 4px; }
-select.i {
-  appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888'/%3E%3C/svg%3E");
-  background-repeat: no-repeat; background-position: right 6px center;
-}
+.inp { border: 1px solid #7a9cba; background-color: #e1effa; height: 20px; font-size: 11px; padding: 0 4px; outline: none; box-sizing: border-box; }
+.inp:focus { background-color: #fff; }
+.inp:read-only { background-color: #d0e0f0; color: #333; }
+select.inp { height: 22px; padding: 1px; }
+textarea.inp { height: 40px; resize: none; padding: 4px; }
 
-.chk { display: flex; align-items: center; gap: 4px; color: #222; }
-.elaborado { color: #e00; font-weight: bold; font-size: 20px; font-family: Arial, sans-serif; }
-.gris { background: #bfc6cc; width: 98px; height: 20px; line-height: 20px; text-align: center; border: 1px solid #9aa; font-size: 11px; }
+.chk { display: flex; align-items: center; gap: 4px; font-size: 11px; font-weight: bold; }
 
-.btn-hoy { background: #5b9bd5; background: linear-gradient(#7db7ea, #3f86c9); color: #fff; border: 1px solid #2b6aa8; }
-.nav { height: 20px; background: #0b3d6e; color: #fff; border: 1px solid #000; padding: 0; font-size: 12px;
-  &:disabled { background: #a3a8ad; color: #d8d8d8; border-color: #999; } }
-.aprobar { background: #f2f2f2; color: #777; border: 1px solid #ddd; font-weight: bold; font-size: 13px; }
+.btn-hoy, .nav, .aprobar { background-color: #e1e1e1; border: 1px solid #777; border-radius: 2px; padding: 2px 10px; font-size: 11px; box-shadow: inset 1px 1px 0 #fff; }
+.btn-hoy:active, .nav:active, .aprobar:active { box-shadow: inset 1px 1px 2px #999; background-color: #ccc; }
+.btn-hoy:disabled, .nav:disabled, .aprobar:disabled { color: #999; border-color: #bbb; box-shadow: none; }
+.aprobar { padding: 4px 20px; font-weight: bold; }
 
-/* Panel derecho */
-.side {
-  position: absolute; left: 912px; top: 32px; width: 70px; height: 666px;
-  background: #0b3d6e; border-radius: 4px;
-}
-.sb {
-  position: absolute; left: 4px; top: var(--y); width: 62px; height: 66px;
-  background: #fff; border: 1px solid #9bbbe0; border-radius: 3px;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  font-size: 12px; color: #000; cursor: pointer;
-  i { font-style: normal; font-size: 20px; margin-bottom: 4px; }
-  &:disabled { color: #aaa; i { opacity: .4; } cursor: not-allowed; }
-  &.salir { top: 542px; height: 106px; }
-}
+.side { width: 90px; display: flex; flex-direction: column; gap: 5px; background-color: #fff; border: 1px solid #999; padding: 5px; }
+.sb { display: flex; flex-direction: column; align-items: center; justify-content: center; background-color: transparent; border: 1px solid transparent; padding: 6px 2px; font-size: 10px; }
+.sb:hover:not(:disabled) { background-color: #e0e0e0; border: 1px solid #999; }
+.sb:disabled { color: #aaa; }
+.sb i { font-size: 20px; font-style: normal; margin-bottom: 2px; }
+
+.elaborado { color: red; font-weight: bold; font-size: 14px; position: absolute; top: 105px; left: 580px; }
+.toast { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); background: #0b3d6e; color: #fff; padding: 6px 14px; border-radius: 3px; font-size: 12px; z-index: 20; }

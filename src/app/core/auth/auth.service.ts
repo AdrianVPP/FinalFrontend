@@ -43,7 +43,9 @@ export class AuthService {
   }
 
   isLoggedIn(): boolean {
-    return this.isAuthenticated();
+    // Si usas Signals: return this.isAuthenticated();
+    // Si usas localStorage:
+    return !!localStorage.getItem('usuario');
   }
 
   logout(): void {

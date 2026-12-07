@@ -1,0 +1,111 @@
+<div class="floating-window" appDraggable=".title-bar">
+  <div class="win">
+
+    <div class="title-bar">OFICINA</div>
+    <div class="banner">
+      <span class="unidad"><b>UNIDAD:</b> val<br>no c</span>
+      @if (modoLocal()) { <span class="local">MODO LOCAL (sin servidor)</span> }
+      <span class="titulo">OFICINA</span>
+    </div>
+
+    <!-- Oficina -->
+    <form [formGroup]="formOf">
+      <span class="p lbl" style="--x:37px;--y:106px">Oficina</span>
+      <input class="p inp num" style="--x:148px;--y:103px;--w:60px;--h:24px"
+             [value]="modo() === 'nuevoOf' ? '' : (oficina()?.codigo ?? '')" readonly>
+
+      @if (editandoOf()) {
+      <input class="p inp cream" style="--x:212px;--y:103px;--w:484px;--h:24px"
+             formControlName="nombre" placeholder="Nombre de la oficina">
+      } @else {
+      <select class="p inp cream" style="--x:212px;--y:103px;--w:484px;--h:24px"
+              [disabled]="editando()" (change)="onSelOf($event)">
+        @for (o of oficinas(); track o.id) {
+        <option [value]="o.id" [selected]="o.id === ofId()">{{ o.nombre }}</option>
+        }
+      </select>
+      }
+
+      <span class="p box" style="--x:702px;--y:103px;--w:77px;--h:24px"
+            [class.inactivo]="oficina()?.estado === 'INACTIVO'">{{ oficina()?.estado ?? 'ACTIVO' }}</span>
+
+      <span class="p lbl" style="--x:37px;--y:134px">Observación</span>
+      <textarea class="p inp cream" style="--x:148px;--y:140px;--w:631px;--h:55px" formControlName="observacion"></textarea>
+    </form>
+
+    <button type="button" class="p rbtn" style="--x:804px;--y:101px;--w:75px;--h:24px" [disabled]="editando()" (click)="nuevaOficina()">Nuevo</button>
+    <button type="button" class="p rbtn" style="--x:804px;--y:130px;--w:75px;--h:24px" [disabled]="editando() || !oficina()" (click)="modificarOficina()">Modificar</button>
+    <button type="button" class="p rbtn" style="--x:804px;--y:159px;--w:75px;--h:24px" [disabled]="editando() || oficina()?.estado !== 'INACTIVO'" (click)="cambiarEstadoOficina('ACTIVO')">Activar</button>
+    <button type="button" class="p rbtn" style="--x:804px;--y:188px;--w:75px;--h:24px" [disabled]="editando() || oficina()?.estado !== 'ACTIVO'" (click)="cambiarEstadoOficina('INACTIVO')">Inactivar</button>
+
+    <!-- Responsables -->
+    <form [formGroup]="formResp">
+      <div class="p tabla" style="--x:30px;--y:231px;--w:854px;--h:297px">
+        <table>
+          <colgroup>
+            <col style="width:42px"><col style="width:300px"><col style="width:251px">
+            <col style="width:80px"><col style="width:74px"><col>
+          </colgroup>
+          <thead>
+          <tr><th>Cod.</th><th>Responsable</th><th>Cargo</th><th>CI</th><th>Expedido</th><th>Estado</th></tr>
+          </thead>
+          <tbody>
+          @for (r of filas(); track r.id) {
+          <tr [class.sel]="r.id === respId()" [class.inactivo]="r.estado === 'INACTIVO'" (click)="seleccionarFila(r.id)">
+            @if (editandoResp() && r.id === respId()) {
+            <td>{{ r.id || '' }}</td>
+            <td><input formControlName="nombre"></td>
+            <td><input formControlName="cargo"></td>
+            <td><input formControlName="ci"></td>
+            <td>
+              <select formControlName="expedido">
+                <option value=""></option>
+                @for (x of expedidos; track x) { <option [value]="x">{{ x }}</option> }
+              </select>
+            </td>
+            <td>
+              <select formControlName="estado">
+                <option value="ACTIVO">ACTIVO</option>
+                <option value="INACTIVO">INACTIVO</option>
+              </select>
+            </td>
+            } @else {
+            <td>{{ r.id }}</td><td>{{ r.nombre }}</td><td>{{ r.cargo }}</td>
+            <td>{{ r.ci }}</td><td>{{ r.expedido }}</td><td>{{ r.estado }}</td>
+            }
+          </tr>
+          }
+          @for (f of relleno(); track $index) {
+          <tr class="vacia"><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          }
+          </tbody>
+        </table>
+      </div>
+    </form>
+
+    <!-- Barra inferior -->
+    <div class="p caja" style="--x:321px;--y:544px;--w:563px;--h:58px"></div>
+    <div class="p vsep" style="--x:763px;--y:544px;--h:58px"></div>
+    <button type="button" class="p bbtn" style="--x:330px;--y:565px;--w:63px;--h:22px" [disabled]="editando() || responsable()?.estado !== 'INACTIVO'" (click)="cambiarEstadoResp('ACTIVO')">Activar</button>
+    <button type="button" class="p bbtn" style="--x:398px;--y:565px;--w:62px;--h:22px" [disabled]="editando() || responsable()?.estado !== 'ACTIVO'" (click)="cambiarEstadoResp('INACTIVO')">Inactivar</button>
+    <button type="button" class="p bbtn" style="--x:466px;--y:565px;--w:61px;--h:22px" [disabled]="editando() || ofId() == null" (click)="nuevoResp()">Nuevo</button>
+    <button type="button" class="p bbtn" style="--x:533px;--y:565px;--w:71px;--h:22px" [disabled]="editando() || !responsable()" (click)="modificarResp()">Modificar</button>
+    <button type="button" class="p bbtn" style="--x:610px;--y:565px;--w:61px;--h:22px" [disabled]="!editando()" (click)="guardar()">Guardar</button>
+    <button type="button" class="p bbtn" style="--x:677px;--y:565px;--w:81px;--h:22px" [disabled]="!editando()" (click)="deshacer()">Deshacer</button>
+    <button type="button" class="p bbtn" style="--x:770px;--y:565px;--w:106px;--h:22px" [disabled]="editando()" (click)="salir()">Salir</button>
+
+    <!-- Mensajes estilo VSIAF -->
+    @if (dialogo(); as d) {
+    <div class="modal">
+      <div class="msgbox">
+        <div class="msg-title"><span>VSIAF</span><button type="button" (click)="cerrarDialogo()">✕</button></div>
+        <div class="msg-body">
+          <span class="ico" [class.err]="d.tipo === 'error'">{{ d.tipo === 'error' ? '✕' : 'i' }}</span>
+          <span>{{ d.texto }}</span>
+        </div>
+        <button type="button" class="msg-ok" (click)="cerrarDialogo()">Aceptar</button>
+      </div>
+    </div>
+    }
+  </div>
+</div>

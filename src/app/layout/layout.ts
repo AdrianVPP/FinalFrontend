@@ -48,7 +48,7 @@ export class Layout {
   protected readonly menu: MenuItem[] = [
     { label: 'Activos Fijos', mnemonic: 0, route: '/activos-fijos' }, // <-- Agregado el guion
     { label: 'Grupos y Auxiliares', mnemonic: 0, route: '/grupos' },
-    { label: 'Oficinas y Responsables', mnemonic: 0 },
+    { label: 'Oficinas y Responsables', mnemonic: 0, route: '/oficinas-responsables' },
     { label: 'Generar Reportes', mnemonic: 8 },
     { label: 'Administradores', mnemonic: 1 },
     { label: 'Iniciar sesión', mnemonic: 0, action: 'logout' },

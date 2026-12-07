@@ -1,15 +1,15 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, Router } from '@angular/router';
+import { Router } from '@angular/router';
 import { AuthService } from './auth.service';
 
-export const authGuard: CanActivateFn = (route, state) => {
+export const authGuard = () => {
   const authService = inject(AuthService);
   const router = inject(Router);
 
+  // Usamos el método del servicio (que revisa el Signal o el localStorage)//
   if (authService.isLoggedIn()) {
     return true;
-  } else {
-    router.navigate(['/login']);
-    return false;
   }
+
+  return router.parseUrl('/login');
 };
