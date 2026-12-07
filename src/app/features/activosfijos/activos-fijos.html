@@ -10,202 +10,272 @@
       <div class="banner-title">ACTIVOS FIJOS</div>
     </div>
 
-    <span class="p elaborado">{{ estadoReg() }}</span>
     @if (incEspecial()) { <span class="p inc-esp">Inc. Especial</span> }
     @if (agotado()) { <span class="p aviso-rojo">ESTE ACTIVO SE DEBE REVALORIZAR O DAR DE BAJA</span> }
-    @if (aviso()) { <div class="toast">{{ aviso() }}</div> }
-
+    @if (aviso()) {
+    <div class="vsiaf-toast" [class.is-error]="avisoTipo() === 'error'" role="alert">
+      <div class="vsiaf-toast-msg">{{ aviso() }}</div>
+    </div>
+    }
     <div class="content-wrapper">
       <form [formGroup]="form" class="form-main">
 
-        <!-- BLOQUE 1: Códigos -->
+        <!-- BLOQUE 1: Códigos e Incorporación -->
         <fieldset class="box">
-          <div style="display: flex; align-items: center; gap: 5px;">
-            <label class="lbl">CODIGO:</label>
-            <input class="inp" style="width: 150px;" formControlName="codigo">
-            <label class="lbl" style="margin-left: 20px;">CODIGO ADI:</label>
-            <input class="inp" style="width: 150px;" formControlName="codigoAdi">
-          </div>
-          <div style="display: flex; align-items: center; gap: 5px; margin-top: 4px;">
-            <label class="lbl" style="width: 100px; text-align: right;">INCORPORACION:</label>
-            <input class="inp center" style="width: 40px;" formControlName="dia" placeholder="00">
-            <input class="inp center" style="width: 40px;" formControlName="mes" placeholder="00">
-            <input class="inp center" style="width: 60px;" formControlName="anio" placeholder="0000">
-            <label class="lbl" style="margin-left: 20px;">INDICE UFV:</label>
-            <input class="inp" style="width: 80px;" formControlName="indiceUfv">
+          <div class="row-top-1">
+            <div class="col-codigos">
+              <div class="line">
+                <label class="lbl w-cod">CODIGO:</label>
+                <input class="inp w-170" formControlName="codigo">
+              </div>
+              <div class="line">
+                <label class="lbl w-cod">CODIGO ADI:</label>
+                <input class="inp w-170" formControlName="codigoAdi">
+              </div>
+            </div>
+
+            <div class="col-incorp">
+              <label class="lbl w-auto">INCORPORACION:</label>
+              <input class="inp center w-34" formControlName="dia" placeholder="00">
+              <input class="inp center w-34" formControlName="mes" placeholder="00">
+              <input class="inp center w-50" formControlName="anio" placeholder="0000">
+              <label class="lbl w-auto ml-12">INDICE UFV:</label>
+              <input class="inp right w-68" formControlName="indiceUfv">
+            </div>
           </div>
         </fieldset>
 
-        <!-- BLOQUE 2: Datos Generales -->
+        <!-- BLOQUE 2: Datos Generales y Valores Iniciales -->
         <fieldset class="box">
-          <div style="display: flex; align-items: center; gap: 5px;">
-            <label class="lbl">DESCRIPCION:</label>
-            <input class="inp" style="flex: 1;" formControlName="descripcion">
+          <div class="line">
+            <label class="lbl w-115">DESCRIPCION:</label>
+            <input class="inp flex-1" formControlName="descripcion">
           </div>
 
-          <div style="display: flex; align-items: center; gap: 5px; margin-top: 4px;">
-            <label class="lbl">GRUPO:</label>
-            <select class="inp" style="width: 300px;" formControlName="grupoId" (change)="onGrupoChange()">
-              <option [ngValue]="null"></option>
-              @for (g of grupos(); track g.id) {
-              <option [ngValue]="g.id">{{ g.descripcion }}</option>
-              }
-            </select>
-            <label class="chk" style="margin-left: auto;"><input type="checkbox" formControlName="depreciar"> DEPRECIAR</label>
-            <label class="chk"><input type="checkbox" formControlName="actualizar"> ACTUALIZAR</label>
-          </div>
-
-          <div style="display: flex; align-items: center; gap: 5px; margin-top: 4px;">
-            <label class="lbl">AUXILIAR:</label>
-            <select class="inp" style="width: 300px;" formControlName="auxiliarId">
-              <option [ngValue]="null"></option>
-              @for (a of auxiliares(); track $index) {
-              <option [ngValue]="a.id">{{ a.descripcion }}</option>
-              }
-            </select>
-          </div>
-
-          <div style="display: flex; align-items: center; gap: 5px; margin-top: 4px;">
-            <label class="lbl">OFICINA:</label>
-            <select class="inp" style="width: 300px;" formControlName="oficinaId" (change)="onOficinaChange()">
-              <option [ngValue]="null"></option>
-              @for (o of oficinas(); track $index) { <option [ngValue]="o.id">{{ o.descripcion }}</option> }
-            </select>
-          </div>
-
-          <div style="display: flex; align-items: center; gap: 5px; margin-top: 4px;">
-            <label class="lbl">RESPONSABLE:</label>
-            <select class="inp" style="width: 300px;" formControlName="responsableId" (change)="onResponsableChange()">
-              <option [ngValue]="null"></option>
-              @for (r of responsables(); track $index) { <option [ngValue]="r.id">{{ r.nombre }}</option> }
-            </select>
-          </div>
-
-          <div style="display: flex; align-items: center; gap: 5px; margin-top: 4px;">
-            <label class="lbl">CARGO:</label>
-            <input class="inp" style="flex: 1;" formControlName="cargo" readonly>
-          </div>
-
-          <div style="display: flex; align-items: center; gap: 5px; margin-top: 4px;">
-            <label class="lbl">ESTADO ACTIVO:</label>
-            <select class="inp" style="width: 200px;" formControlName="estadoActivo">
-              <option value=""></option>
-              @for (e of estadosActivo; track e) { <option [value]="e">{{ e }}</option> }
-            </select>
-            <label class="lbl" style="margin-left: auto;">ID BIEN:</label>
-            <input class="inp" style="width: 150px;" formControlName="idBien">
-          </div>
-
-          <div style="display: flex; align-items: flex-start; gap: 5px; margin-top: 4px;">
-            <label class="lbl">OBSERVACIONES:</label>
-            <textarea class="inp" style="width: 300px; height: 40px;" formControlName="observaciones"></textarea>
-            <div style="display: flex; flex-direction: column; gap: 4px; margin-left: auto;">
-              <div style="display: flex; align-items: center; gap: 5px;">
-                <label class="lbl" style="width: auto;">ORG.FINANCIADOR:</label>
-                <select class="inp" style="width: 150px;" formControlName="orgFinanciador">
-                  <option value=""></option>
-                  @for (o of orgsFinanciadores; track o.codigo) { <option [value]="o.codigo">{{ o.codigo }} {{ o.nombre }}</option> }
+          <div class="line-split">
+            <div class="col-izq">
+              <div class="line">
+                <label class="lbl w-115">GRUPO:</label>
+                <select class="inp w-330" formControlName="grupoId" (change)="onGrupoChange()">
+                  <option [ngValue]="null"></option>
+                  @for (g of grupos(); track g.id) {
+                  <option [ngValue]="g.id">{{ g.descripcion }}</option>
+                  }
                 </select>
               </div>
-              <div style="display: flex; align-items: center; gap: 5px;">
-                <label class="lbl" style="width: auto;">NRO CONVENIO:</label>
-                <input class="inp" style="width: 150px;" formControlName="nroConvenio">
+
+              <div class="line">
+                <label class="lbl w-115">AUXILIAR:</label>
+                <select class="inp w-330" formControlName="auxiliarId">
+                  <option [ngValue]="null"></option>
+                  @for (a of auxiliares(); track $index) {
+                  <option [ngValue]="a.id">{{ a.descripcion }}</option>
+                  }
+                </select>
               </div>
+
+              <div class="line">
+                <label class="lbl w-115">OFICINA:</label>
+                <select class="inp w-330" formControlName="oficinaId" (change)="onOficinaChange()">
+                  <option [ngValue]="null"></option>
+                  @for (o of oficinas(); track $index) {
+                  <option [ngValue]="o.id">{{ o.nombre || o.descripcion }}</option>
+                  }
+                </select>
+              </div>
+
+              <div class="line">
+                <label class="lbl w-115">RESPONSABLE:</label>
+                <select class="inp w-330" formControlName="responsableId" (change)="onResponsableChange()">
+                  <option [ngValue]="null"></option>
+                  @for (r of responsables(); track $index) {
+                  <option [ngValue]="r.id">{{ r.nombre }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+
+            <div class="col-der-estado">
+              <div class="checks-row">
+                <label class="chk"><input type="checkbox" formControlName="depreciar"> DEPRECIAR</label>
+                <label class="chk"><input type="checkbox" formControlName="actualizar"> ACTUALIZAR</label>
+              </div>
+              <div class="estado-grande">{{ estadoReg() }}</div>
+            </div>
+          </div>
+
+          <div class="line">
+            <label class="lbl w-115">CARGO:</label>
+            <input class="inp flex-1" formControlName="cargo" readonly>
+          </div>
+
+          <div class="line-2col">
+            <div class="col-52">
+              <div class="line">
+                <label class="lbl w-115">ESTADO ACTIVO:</label>
+                <select class="inp flex-1" formControlName="estadoActivo">
+                  <option value=""></option>
+                  @for (e of estadosActivo; track e) {
+                  <option [value]="e">{{ e }}</option>
+                  }
+                </select>
+              </div>
+
+              <div class="line align-start">
+                <label class="lbl w-115 pt-2">OBSERVACIONES:</label>
+                <textarea class="inp obs-area flex-1" formControlName="observaciones"></textarea>
+              </div>
+            </div>
+
+            <div class="col-48">
+              <div class="line">
+                <label class="lbl w-125">ID BIEN:</label>
+                <input class="inp flex-1" formControlName="idBien">
+              </div>
+              <div class="line">
+                <label class="lbl w-125">ORG.FINANCIADOR:</label>
+                <select class="inp flex-1" formControlName="orgFinanciador">
+                  <option value=""></option>
+                  @for (f of orgsFinanciadores(); track f.codigo) {
+                  <option [value]="f.codigo">{{ f.codigo }} - {{ f.nombre }}{{ f.sigla ? ' (' + f.sigla + ')' : '' }}</option>
+                  }
+                </select>
+              </div>
+              <div class="line">
+                <label class="lbl w-125">NRO CONVENIO:</label>
+                <input class="inp flex-1" formControlName="nroConvenio">
+              </div>
+            </div>
+          </div>
+
+          <div class="valores-fila-1">
+            <div class="metric-box">
+              <label class="lbl-top">COSTO INICIAL</label>
+              <input class="inp right w-115" type="number" step="0.01" formControlName="costoInicial">
+            </div>
+            <div class="metric-box">
+              <label class="lbl-top">DEP ACU INICIAL</label>
+              <input class="inp right w-115" type="number" step="0.01" formControlName="depAcuInicial">
+            </div>
+            <div class="metric-box">
+              <label class="lbl-top">FACTOR ACTUAL</label>
+              <input class="inp right w-95" type="number" step="0.000001" formControlName="factorActual">
+            </div>
+            <div class="metric-inline">
+              <label class="lbl w-115">VALOR ACTUAL:</label>
+              <input class="inp right w-130" formControlName="valorActual" readonly>
             </div>
           </div>
         </fieldset>
 
-        <!-- BLOQUE 3: Valores -->
+        <!-- BLOQUE 3: Vida Útil, Depreciaciones y Calculados -->
         <fieldset class="box">
-          <div style="display: flex; align-items: flex-end; gap: 10px;">
-            <div style="display: flex; flex-direction: column; align-items: center;">
-              <label class="lbl-center">COSTO INICIAL</label>
-              <input class="inp right" style="width: 100px;" type="number" formControlName="costoInicial">
+          <div class="valores-fila-2">
+            <div class="vida-group">
+              <div class="metric-box">
+                <label class="lbl-top">VIDA</label>
+                <div class="inline-unit">
+                  <input class="inp right w-48" type="number" step="0.01" formControlName="vidaAnios">
+                  <span class="unit-txt">Años</span>
+                </div>
+              </div>
+              <div class="metric-box">
+                <label class="lbl-top">&nbsp;</label>
+                <div class="inline-unit">
+                  <input class="inp right w-48" type="number" formControlName="vidaDias">
+                  <span class="unit-txt">dias</span>
+                </div>
+              </div>
             </div>
-            <div style="display: flex; flex-direction: column; align-items: center;">
-              <label class="lbl-center">DEP.ACU INICIAL</label>
-              <input class="inp right" style="width: 100px;" type="number" formControlName="depAcuInicial">
-            </div>
-            <div style="display: flex; flex-direction: column; align-items: center;">
-              <label class="lbl-center">FACTOR ACTUAL</label>
-              <input class="inp right" style="width: 80px;" type="number" formControlName="factorActual">
-            </div>
-            <div style="display: flex; align-items: center; gap: 5px; margin-left: auto;">
-              <label class="lbl">VALOR ACTUAL:</label>
-              <input class="inp right" style="width: 120px;" formControlName="valorActual" readonly>
-            </div>
-          </div>
 
-          <div style="display: flex; align-items: flex-end; gap: 10px; margin-top: 10px;">
-            <div style="display: flex; flex-direction: column; align-items: center;">
-              <label class="lbl-center">VIDA</label>
-              <div style="display: flex; align-items: center; gap: 5px;">
-                <input class="inp center" style="width: 40px;" type="number" formControlName="vidaAnios">
-                <span class="lbl-sm">Años</span>
-                <input class="inp center" style="width: 40px;" type="number" formControlName="vidaDias">
-                <span class="lbl-sm">dias</span>
+            <div class="metric-box">
+              <label class="lbl-top">% DEPRECIA.</label>
+              <input class="inp right w-64" type="number" step="0.01" formControlName="porcDep">
+            </div>
+
+            <div class="metric-box">
+              <label class="lbl-top">DEP.GESTION</label>
+              <input class="inp right w-115" formControlName="depGestion" readonly>
+            </div>
+
+            <div class="col-neto">
+              <div class="line">
+                <label class="lbl w-125">DEP.ACUMULADA:</label>
+                <input class="inp right w-130" formControlName="depAcumulada" readonly>
               </div>
-            </div>
-            <div style="display: flex; flex-direction: column; align-items: center;">
-              <label class="lbl-center">% DEPRECIA.</label>
-              <input class="inp center" style="width: 60px;" type="number" formControlName="porcDep">
-            </div>
-            <div style="display: flex; flex-direction: column; align-items: center;">
-              <label class="lbl-center">DEP.GESTION</label>
-              <input class="inp right" style="width: 100px;" formControlName="depGestion" readonly>
-            </div>
-            <div style="display: flex; flex-direction: column; gap: 4px; margin-left: auto;">
-              <div style="display: flex; align-items: center; gap: 5px;">
-                <label class="lbl">DEP.ACUMULADA:</label>
-                <input class="inp right" style="width: 120px;" formControlName="depAcumulada" readonly>
-              </div>
-              <div style="display: flex; align-items: center; gap: 5px;">
-                <label class="lbl">VALOR NETO:</label>
-                <input class="inp right" style="width: 120px;" formControlName="valorNeto" readonly>
+              <div class="line">
+                <label class="lbl w-125">VALOR NETO:</label>
+                <input class="inp right w-130" formControlName="valorNeto" readonly>
               </div>
             </div>
           </div>
+
+          <div class="calc-bar">
+            <label class="lbl b w-auto">CALCULADOS A:</label>
+            <label class="lbl w-auto">DIA</label>
+            <input class="inp center w-34" formControlName="calcDia">
+            <label class="lbl w-auto">MES</label>
+            <input class="inp center w-34" formControlName="calcMes">
+            <span class="mes-badge">{{ mesNombre() }}</span>
+            <label class="lbl w-auto">AÑO</label>
+            <input class="inp center w-50" formControlName="calcAnio">
+            <label class="lbl b w-auto">UFV:</label>
+            <input class="inp right w-74" formControlName="ufv">
+            <button type="button" class="btn-hoy" (click)="hoy()">Hoy</button>
+          </div>
         </fieldset>
 
-        <!-- BLOQUE 4: Calculados -->
-        <fieldset class="box" style="display: flex; align-items: center; gap: 5px; background-color: #e0e0e0;">
-          <label class="lbl b" style="width: auto;">CALCULADOS A:</label>
-          <label class="lbl" style="width: auto;">DIA</label>
-          <input class="inp center" style="width: 40px;" formControlName="calcDia">
-          <label class="lbl" style="width: auto;">MES</label>
-          <input class="inp center" style="width: 40px;" formControlName="calcMes">
-          <span class="gris">{{ mesNombre() }}</span>
-          <label class="lbl" style="width: auto;">AÑO</label>
-          <input class="inp center" style="width: 60px;" formControlName="calcAnio">
-          <label class="lbl b" style="width: auto;">UFV:</label>
-          <input class="inp center" style="width: 80px;" formControlName="ufv">
-          <button type="button" class="btn-hoy" style="margin-left: auto;" (click)="hoy()">Hoy</button>
-        </fieldset>
-
-        <!-- Navegación -->
-        <fieldset class="box" style="display: flex; align-items: center; justify-content: center; gap: 5px; padding: 6px;">
-          <button type="button" class="nav" [disabled]="esPrimero() || editando()" (click)="primero()">Primero</button>
-          <button type="button" class="nav" [disabled]="esPrimero() || editando()" (click)="anterior()">Anterior</button>
-          <button type="button" class="nav" [disabled]="esUltimo() || editando()" (click)="siguiente()">Siguiente</button>
-          <button type="button" class="nav" [disabled]="esUltimo() || editando()" (click)="ultimo()">Ultimo</button>
-          <button type="button" class="aprobar" style="margin-left: auto;" [disabled]="!puedeAprobar()" (click)="aprobar()">Aprobar</button>
-        </fieldset>
+        <!-- BLOQUE 4: Barra inferior de navegación y aprobar -->
+        <div class="footer-nav">
+          <div class="nav-group">
+            <button type="button" class="nav-btn" [disabled]="esPrimero() || editando()" (click)="primero()">Primero</button>
+            <button type="button" class="nav-btn" [disabled]="esPrimero() || editando()" (click)="anterior()">Anterior</button>
+            <button type="button" class="nav-btn" [disabled]="esUltimo() || editando()" (click)="siguiente()">Siguiente</button>
+            <button type="button" class="nav-btn" [disabled]="esUltimo() || editando()" (click)="ultimo()">Ultimo</button>
+          </div>
+          <button type="button" class="btn-aprobar" [disabled]="!puedeAprobar()" (click)="aprobar()">Aprobar</button>
+        </div>
 
       </form>
 
-      <!-- Panel derecho -->
-      <div class="side">
-        <button type="button" class="sb" (click)="editando() ? guardar() : nuevo()">
-          <i>{{ editando() ? '💾' : '📄' }}</i>{{ editando() ? 'Guardar' : 'Nuevo' }}
+      <!-- Panel lateral derecho -->
+      <aside class="side-panel">
+        <div class="side-actions">
+          <button type="button" class="sb" (click)="editando() ? guardar() : nuevo()">
+            <span class="ico">{{ editando() ? '💾' : '📄' }}</span>
+            <span>{{ editando() ? 'Guardar' : 'Nuevo' }}</span>
+          </button>
+          <button type="button" class="sb" [disabled]="!puedeModificar()" (click)="modificar()">
+            <span class="ico">📝</span>
+            <span>Modificar</span>
+          </button>
+          <button type="button" class="sb" [disabled]="editando() || !hayReg()" (click)="duplicar()">
+            <span class="ico">📑</span>
+            <span>Duplicar</span>
+          </button>
+          <button type="button" class="sb" [disabled]="editando() || !hayReg()">
+            <span class="ico">🔁</span>
+            <span>Transferer</span>
+          </button>
+          <button type="button" class="sb" [disabled]="editando()">
+            <span class="ico">🔍</span>
+            <span>Buscar</span>
+          </button>
+          <button type="button" class="sb" [disabled]="!puedeEliminar()" (click)="eliminar()">
+            <span class="ico">🗑️</span>
+            <span>Eliminar</span>
+          </button>
+          <button type="button" class="sb" [disabled]="!editando()" (click)="cancelar()">
+            <span class="ico">✖️</span>
+            <span>Cancel</span>
+          </button>
+        </div>
+
+        <button type="button" class="sb sb-salir" [disabled]="editando()" (click)="cerrarVentana()">
+          <span class="ico-salir">🚪</span>
+          <span>Salir</span>
         </button>
-        <button type="button" class="sb" [disabled]="!puedeModificar()" (click)="modificar()"><i>📝</i>Modificar</button>
-        <button type="button" class="sb" [disabled]="editando() || !hayReg()" (click)="duplicar()"><i>📑</i>Duplicar</button>
-        <button type="button" class="sb" [disabled]="editando() || !hayReg()"><i>🔁</i>Transferer</button>
-        <button type="button" class="sb" [disabled]="editando()"><i>🔍</i>Buscar</button>
-        <button type="button" class="sb" [disabled]="!puedeEliminar()" (click)="eliminar()"><i>🗑️</i>Eliminar</button>
-        <button type="button" class="sb" [disabled]="!editando()" (click)="cancelar()"><i>✖️</i>Cancel</button>
-        <button type="button" class="sb salir" [disabled]="editando()" (click)="cerrarVentana()"><i>🚪</i>Salir</button>
-      </div>
+      </aside>
     </div>
   </div>
 </div>

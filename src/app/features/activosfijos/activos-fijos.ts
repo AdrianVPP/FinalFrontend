@@ -3,31 +3,46 @@ import { FormBuilder, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { Location, CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { DraggableDirective } from '../../shared/draggable.directive';
+import { OficinaService } from '../../core/services/oficinas.service';
+import { ResponsableService } from '../../core/services/responsable.service';
 import { debounceTime, merge } from 'rxjs';
 
 type Modo = 'consulta' | 'nuevo' | 'modificar';
 type EstadoReg = 'ELABORADO' | 'APROBADO';
 
-// Interfaces para tipar los catálogos
-export interface GrupoItem {
-  id: number;
-  descripcion: string;
-  vidaUtil: number;
-  deprecia: boolean;
-  actualiza: boolean;
-}
 export interface AuxiliarItem {
-  id: number;
+  id: number | string;
   descripcion: string;
 }
+
 export interface GrupoItem {
-  id: number;
+  id: number | string;
   descripcion: string;
   vidaUtil: number;
   deprecia: boolean;
   actualiza: boolean;
-  auxiliares: any[]; // 👈 AÑADE ESTA LÍNEA
+  auxiliares?: any[];
 }
+
+export interface ResponsableItem {
+  id: number | string;
+  nombre: string;
+  cargo: string;
+  ci?: string;
+  expedido?: string;
+  estado?: string;
+  oficinaId: number | string | null;
+}
+
+export interface OficinaItem {
+  id: number | string;
+  codigo: string;
+  nombre: string;
+  descripcion: string;
+  estado: string;
+  responsables?: ResponsableItem[];
+}
+
 @Component({
   selector: 'app-activos-fijos',
   standalone: true,
@@ -39,18 +54,61 @@ export class ActivosFijosComponent {
   private fb = inject(FormBuilder);
   private location = inject(Location);
   private http = inject(HttpClient);
+  private oficinaService = inject(OficinaService);
+  private responsableService = inject(ResponsableService);
 
-  // Cámbialo a esto:
   private readonly api = 'https://final-tq59.onrender.com/api/v1';
-  // ───────────── SEÑALES PARA LOS CATÁLOGOS (AÑADIDAS) ─────────────
+
+  // ───────────── SEÑALES PARA LOS CATÁLOGOS ─────────────
   readonly grupos = signal<GrupoItem[]>([]);
   readonly auxiliares = signal<AuxiliarItem[]>([]);
-  readonly oficinas = signal<any[]>([]);
-  readonly responsables = signal<any[]>([]);
-
+  readonly oficinas = signal<OficinaItem[]>([]);
+  readonly responsables = signal<ResponsableItem[]>([]);
+  readonly orgsFinanciadores = signal<{ codigo: string; nombre: string; sigla?: string }[]>([
+    { codigo: '111', nombre: 'Tesoro General de la Nación', sigla: 'TGN' },
+    { codigo: '112', nombre: 'Tesoro General de la Nación - Papeles', sigla: 'TGN-P' },
+    {
+      codigo: '113',
+      nombre: 'Tesoro General de la Nación - Coparticipación Tributaria',
+      sigla: 'TGN-CT',
+    },
+    { codigo: '114', nombre: 'Recursos de Contravalor', sigla: 'RECON' },
+    { codigo: '115', nombre: 'Donaciones - HIPC II', sigla: 'DON-HIPC' },
+    { codigo: '116', nombre: 'T.G.N. - Fondo de Compensación Departamental', sigla: 'TGN-FCOMP' },
+    {
+      codigo: '117',
+      nombre: 'T.G.N.-Impuesto Especial a los Hidrocarburos y sus Derivados',
+      sigla: 'TGN-IEHD',
+    },
+    { codigo: '119', nombre: 'T.G.N. - Impuesto Directo a los Hidrocarburos', sigla: 'TGN - IDH' },
+    { codigo: '120', nombre: 'T.G.N. - Impuesto a la Participación en Juegos', sigla: 'TGN - IPJ' },
+    { codigo: '129', nombre: 'Otros Organismos Financiadores del Gobierno', sigla: 'OT-GOB' },
+    {
+      codigo: '210',
+      nombre: 'Rec.Específ. de Municipalidades e Indígena Originario Campes',
+      sigla: 'RECESPMUN',
+    },
+    { codigo: '220', nombre: 'Regalías', sigla: 'REG' },
+    { codigo: '230', nombre: 'Otros Recursos Específicos', sigla: 'OTPRO' },
+    { codigo: '314', nombre: 'Corporación Andina de Fomento', sigla: 'CAF' },
+    { codigo: '411', nombre: 'Banco Interamericano de Desarrollo', sigla: 'BID' },
+    { codigo: '412', nombre: 'Banco Internacional de Reconstrucción y Fomento', sigla: 'BIRF' },
+    {
+      codigo: '413',
+      nombre: 'Fondo Financiero para el Desarrollo de la Cuenca del Plata',
+      sigla: 'FONPLATA',
+    },
+    { codigo: '513', nombre: 'Agencia de los EE.UU. para el Desarrollo', sigla: 'USAID' },
+    {
+      codigo: '515',
+      nombre: 'Agencia  Suiza para el  Desarrollo y la Cooperación',
+      sigla: 'COSUDE',
+    },
+    { codigo: '719', nombre: 'Organismos Financiadores Externos no Determinados', sigla: 'ND-EXT' },
+    { codigo: '997', nombre: 'Otros Organismos Financiadores Multilaterales', sigla: 'OT-MUL' },
+    { codigo: '998', nombre: 'Otros Organismos Financiadores Bilaterales', sigla: 'OT-BIL' },
+  ]);
   readonly estadosActivo = ['Bueno', 'Regular', 'Malo'];
-  readonly orgsFinanciadores = [{ codigo: '111', nombre: 'Tesoro General de la Nación' }];
-
   readonly meses = [
     'ENERO',
     'FEBRERO',
@@ -77,10 +135,10 @@ export class ActivosFijosComponent {
       anio: '0000',
       indiceUfv: '0.00000',
       descripcion: '',
-      grupoId: null as number | null,
-      auxiliarId: null as number | null,
-      oficinaId: null as number | null,
-      responsableId: null as number | null,
+      grupoId: null as number | string | null,
+      auxiliarId: null as number | string | null,
+      oficinaId: null as number | string | null,
+      responsableId: null as number | string | null,
       cargo: '',
       estadoActivo: '',
       observaciones: '',
@@ -105,6 +163,7 @@ export class ActivosFijosComponent {
       ufv: '0.00000',
     };
   }
+
   readonly form = this.fb.nonNullable.group(this.defaults());
 
   // ───────────── Estado de pantalla ─────────────
@@ -202,6 +261,7 @@ export class ActivosFijosComponent {
     this.estadoReg.set('ELABORADO');
     this.incEspecial.set(false);
     this.auxiliares.set([]);
+    this.responsables.set([]);
     this.modo.set('nuevo');
     this.aplicarModo();
     this.hoy();
@@ -220,6 +280,7 @@ export class ActivosFijosComponent {
     if (this.idx() >= 0) this.mostrar(this.idx());
     else {
       this.form.reset(this.defaults(), { emitEvent: false });
+      this.responsables.set([]);
       this.aplicarModo();
     }
   }
@@ -252,7 +313,7 @@ export class ActivosFijosComponent {
       : this.http.put<any>(`${this.api}/activos/${raw.id}`, body);
     req.subscribe({
       next: (r) => this.finGuardar(r.id),
-      error: (e) => this.avisar(e.status === 409 ? 'El código ya existe' : 'No se pudo guardar'),
+      error: (e) => this.avisar(e?.status === 409 ? 'El código ya existe' : 'No se pudo guardar'),
     });
   }
 
@@ -268,7 +329,7 @@ export class ActivosFijosComponent {
     if (!v.codigo.trim()) return 'Debe ingresar el código del activo';
     if (!(Number(v.dia) > 0 && Number(v.mes) > 0 && Number(v.anio) > 1900))
       return 'Fecha de incorporación inválida';
-    if (!v.descripcion.trim()) return 'Debe ingresar la descripción';
+    if (!v.descripcion.trim()) return 'El activo debe tener necesariamente una descripcion.';
     if (!v.grupoId) return 'Debe seleccionar un grupo contable';
     if (!v.auxiliarId) return 'Debe seleccionar un auxiliar';
     if (!v.oficinaId) return 'Debe seleccionar una oficina';
@@ -278,6 +339,7 @@ export class ActivosFijosComponent {
     if (!(Number(v.costoInicial) > 0)) return 'El costo inicial debe ser mayor a 0';
     return '';
   }
+
 
   duplicar() {
     if (!this.hayReg() || this.editando()) return;
@@ -358,6 +420,8 @@ export class ActivosFijosComponent {
     this.estadoReg.set(r.estado ?? 'ELABORADO');
     this.incEspecial.set(!!r.incEspecial);
     if (r.grupoId) this.cargarAuxiliares(r.grupoId);
+    if (r.oficinaId) this.cargarResponsablesOficina(r.oficinaId, r.responsableId);
+    else this.responsables.set([]);
     this.aplicarModo();
     this.hoy();
   }
@@ -385,72 +449,150 @@ export class ActivosFijosComponent {
       this.form.reset(this.defaults(), { emitEvent: false });
       this.estadoReg.set('ELABORADO');
       this.incEspecial.set(false);
+      this.responsables.set([]);
       this.aplicarModo();
     }
   }
 
-  // ───────────── CARGA DE CATÁLOGOS CORREGIDA ─────────────
-  private cargarCatalogos() {
-    const norm = (l: any[]) =>
-      l.map((x) => ({
+  // ───────────── CARGA DE CATÁLOGOS ─────────────
+  private normalizarResponsables(raw: any[], oficinaId: number | string | null): ResponsableItem[] {
+    return (Array.isArray(raw) ? raw : [])
+      .map((r: any) => ({
+        id: r?.id ?? r?.codigo ?? '',
+        nombre: String(r?.nombre ?? '').trim(),
+        cargo: String(r?.cargo ?? '').trim(),
+        ci: String(r?.ci ?? '').trim(),
+        expedido: String(r?.expedido ?? '').trim(),
+        estado: String(r?.estado ?? (r?.activo === false ? 'INACTIVO' : 'ACTIVO')).toUpperCase(),
+        oficinaId: r?.oficinaId ?? r?.oficina?.id ?? oficinaId,
+      }))
+      .filter((r) => r.nombre !== '');
+  }
+
+  private cargarCatalogos(): void {
+    const normGrupo = (l: any[] = []): GrupoItem[] =>
+      (Array.isArray(l) ? l : []).map((x: any) => ({
         ...x,
-        id: x.id ?? x.codigo ?? x.codcont, // Asegúrate de que tome el ID correcto
-        descripcion: x.descripcion ?? x.nombre,
+        id: x?.id ?? x?.codcont ?? x?.codigo ?? '',
+        descripcion: String(x?.descripcion ?? x?.nombre ?? '').trim(),
+        vidaUtil: Number(x?.vidaUtil) || 0,
+        deprecia: !!x?.deprecia,
+        actualiza: !!x?.actualiza,
       }));
 
-    // 👇 AQUÍ EL CAMBIO CLAVE: /grupos-contables en lugar de /grupos
-    this.http.get<any[]>(`${this.api}/grupos-contables`).subscribe({
-      next: (l) => this.grupos.set(norm(l)),
-      error: (err) => console.error('Error al cargar grupos', err),
+    const normOficina = (l: any[] = []): OficinaItem[] =>
+      (Array.isArray(l) ? l : []).map((o: any) => {
+        const id = o?.id ?? o?.codigo ?? '';
+        const nombre = String(o?.nombre ?? o?.descripcion ?? '').trim();
+        return {
+          id,
+          codigo: String(o?.codigo ?? o?.id ?? '').trim(),
+          nombre,
+          descripcion: nombre,
+          estado: String(o?.estado ?? (o?.activo === false ? 'INACTIVO' : 'ACTIVO')).toUpperCase(),
+          responsables: Array.isArray(o?.responsables)
+            ? this.normalizarResponsables(o.responsables, id)
+            : [],
+        };
+      });
+
+    this.http.get<any>(`${this.api}/grupos-contables`).subscribe({
+      next: (res: any) => {
+        const lista = Array.isArray(res) ? res : (res?.content ?? res?.data ?? []);
+        this.grupos.set(normGrupo(lista));
+      },
+      error: (err: any) => console.error('Error al cargar grupos', err),
     });
 
-    this.http.get<any[]>(`${this.api}/oficinas`).subscribe({
-      next: (l) => this.oficinas.set(norm(l)),
-      error: (err) => console.error('Error al cargar oficinas', err),
-    });
+    this.oficinaService.listar().subscribe({
+      next: (res: any) => {
+        const lista = Array.isArray(res) ? res : (res?.content ?? res?.data ?? []);
+        const normalizadas = normOficina(lista);
+        this.oficinas.set(normalizadas);
 
-    this.http.get<any[]>(`${this.api}/grupos`).subscribe({
-      next: (l) => this.grupos.set(norm(l)), // Guardamos en la señal 'grupos'
-      error: () => console.error('Error al cargar grupos'),
-    });
-
-    this.http.get<any[]>(`${this.api}/oficinas`).subscribe({
-      next: (l) => this.oficinas.set(norm(l)),
-      error: () => console.error('Error al cargar oficinas'),
+        const ofActual = this.form.getRawValue().oficinaId;
+        if (ofActual) {
+          this.cargarResponsablesOficina(ofActual, this.form.getRawValue().responsableId);
+        }
+      },
+      error: (err: any) => console.error('Error al cargar oficinas', err),
     });
   }
 
-  private cargarAuxiliares(grupoId: number | null) {
+  private cargarAuxiliares(grupoId: number | string | null) {
     if (!grupoId) {
       this.auxiliares.set([]);
       return;
     }
 
-    // Hacemos la petición al endpoint específico del grupo según Swagger
     this.http.get<any>(`${this.api}/grupos-contables/${grupoId}`).subscribe({
-      next: (grupoData) => {
-        // El backend puede devolver los auxiliares con distintos nombres. Probamos todas las opciones.
-        const listaAux = grupoData.auxiliares ?? grupoData.auxiliarList ?? grupoData.auxiliaresDto ?? [];
-
-        // Normalizamos para que el HTML siempre reciba 'id' y 'descripcion'
-        const auxiliaresNormalizados = listaAux.map((x: any) => ({
-          id: x.id ?? x.codaux ?? x.codigo ?? x.codAux,
-          descripcion: x.descripcion ?? x.nombre ?? x.nombreAuxiliar ?? x.nombre_auxiliar
+      next: (grupoData: any) => {
+        const listaAux =
+          grupoData?.auxiliares ?? grupoData?.auxiliarList ?? grupoData?.auxiliaresDto ?? [];
+        const auxiliaresNormalizados: AuxiliarItem[] = (
+          Array.isArray(listaAux) ? listaAux : []
+        ).map((x: any) => ({
+          id: x?.id ?? x?.codaux ?? x?.codigo ?? x?.codAux ?? '',
+          descripcion: String(
+            x?.descripcion ?? x?.nombre ?? x?.nombreAuxiliar ?? x?.nombre_auxiliar ?? '',
+          ).trim(),
         }));
-
         this.auxiliares.set(auxiliaresNormalizados);
       },
-      error: (err) => {
+      error: (err: any) => {
         console.error('Error al cargar auxiliares del grupo', err);
         this.auxiliares.set([]);
-      }
+      },
     });
   }
 
+  private cargarResponsablesOficina(
+    oficinaId: number | string | null,
+    responsableSeleccionar?: number | string | null,
+  ) {
+    if (!oficinaId) {
+      this.responsables.set([]);
+      this.form.patchValue({ responsableId: null, cargo: '' }, { emitEvent: false });
+      return;
+    }
+
+    const ofLocal = this.oficinas().find((o) => String(o.id) === String(oficinaId));
+    const aplicarLista = (listaNorm: ResponsableItem[]) => {
+      this.responsables.set(listaNorm);
+      const match =
+        responsableSeleccionar != null && responsableSeleccionar !== ''
+          ? listaNorm.find((r) => String(r.id) === String(responsableSeleccionar))
+          : undefined;
+
+      this.form.patchValue(
+        {
+          responsableId: match ? match.id : null,
+          cargo: match ? match.cargo : '',
+        },
+        { emitEvent: false },
+      );
+    };
+
+    const idNum = Number(oficinaId);
+    if (!Number.isNaN(idNum) && idNum > 0) {
+      this.responsableService.listarPorOficina(idNum).subscribe({
+        next: (res: any) => {
+          const lista = Array.isArray(res) ? res : (res?.content ?? res?.data ?? []);
+          const normalizados = this.normalizarResponsables(lista, oficinaId);
+          aplicarLista(normalizados.length > 0 ? normalizados : (ofLocal?.responsables ?? []));
+        },
+        error: () => {
+          aplicarLista(ofLocal?.responsables ?? []);
+        },
+      });
+    } else {
+      aplicarLista(ofLocal?.responsables ?? []);
+    }
+  }
 
   onGrupoChange() {
     const id = this.form.getRawValue().grupoId;
-    const g = this.grupos().find((x) => x.id === id);
+    const g = this.grupos().find((x) => String(x.id) === String(id));
     if (g) {
       const vida = Number(g.vidaUtil) || 0;
       this.form.patchValue({
@@ -466,16 +608,12 @@ export class ActivosFijosComponent {
 
   onOficinaChange() {
     const id = this.form.getRawValue().oficinaId;
-    this.form.patchValue({ responsableId: null, cargo: '' }, { emitEvent: false });
-    this.http.get<any[]>(`${this.api}/responsables?oficinaId=${id}`).subscribe({
-      next: (l) => this.responsables.set(l),
-      error: () => {},
-    });
+    this.cargarResponsablesOficina(id, null);
   }
 
   onResponsableChange() {
     const id = this.form.getRawValue().responsableId;
-    const r = this.responsables().find((x) => x.id === id);
+    const r = this.responsables().find((x) => String(x.id) === String(id));
     this.form.patchValue({ cargo: r?.cargo ?? '' });
   }
 
@@ -574,8 +712,10 @@ export class ActivosFijosComponent {
       { emitEvent: false },
     );
   }
+  avisoTipo = signal<'error' | 'info'>('error');
 
-  private avisar(msg: string) {
+  private avisar(msg: string, tipo: 'error' | 'info' = 'error') {
+    this.avisoTipo.set(tipo);
     this.aviso.set(msg);
     setTimeout(() => this.aviso.set(''), 4000);
   }
