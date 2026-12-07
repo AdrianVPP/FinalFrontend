@@ -57,7 +57,7 @@ export class ActivosFijosComponent {
   private oficinaService = inject(OficinaService);
   private responsableService = inject(ResponsableService);
 
-  private readonly api = 'https://final-tq59.onrender.com/api/v1';
+  private readonly api = 'https://final-tq59.onrender.com/api';
 
   // ───────────── SEÑALES PARA LOS CATÁLOGOS ─────────────
   readonly grupos = signal<GrupoItem[]>([]);
@@ -175,10 +175,10 @@ export class ActivosFijosComponent {
   agotado = signal(false);
   aviso = signal('');
   dialogoDuplicar = signal(false);
-  dialogoBuscar = signal(false); // 👈 Variable para el diálogo de búsqueda
+  dialogoBuscar = signal(false);
   ufvManual = signal(false);
   nuevoCodigo = '';
-  resultadosBusqueda: any[] = []; // 👈 Para los resultados de la búsqueda
+  resultadosBusqueda: any[] = [];
 
   private local = false;
   private memoria: any[] = [];
@@ -342,7 +342,6 @@ export class ActivosFijosComponent {
     return '';
   }
 
-  // ───────────── DUPLICAR ─────────────
   duplicar() {
     if (!this.hayReg() || this.editando()) return;
     this.nuevoCodigo = '';
@@ -364,7 +363,6 @@ export class ActivosFijosComponent {
     this.aplicarModo();
   }
 
-  // ───────────── BUSCAR ─────────────
   abrirBuscar() {
     if (this.editando()) return;
     this.dialogoBuscar.set(true);
@@ -375,14 +373,10 @@ export class ActivosFijosComponent {
   }
 
   ejecutarBusqueda() {
-    // Aquí va la lógica para filtrar los registros
-    // Por ahora, solo cerramos el diálogo
     this.cerrarBuscar();
   }
 
-  limpiarFiltro() {
-    // Lógica para limpiar los filtros
-  }
+  limpiarFiltro() {}
 
   eliminar() {
     if (this.estadoReg() === 'APROBADO') {
@@ -476,7 +470,6 @@ export class ActivosFijosComponent {
     }
   }
 
-  // ───────────── CARGA DE CATÁLOGOS ─────────────
   private normalizarResponsables(raw: any[], oficinaId: number | string | null): ResponsableItem[] {
     return (Array.isArray(raw) ? raw : [])
       .map((r: any) => ({
@@ -579,37 +572,22 @@ export class ActivosFijosComponent {
     }
 
     const ofLocal = this.oficinas().find((o) => String(o.id) === String(oficinaId));
-    const aplicarLista = (listaNorm: ResponsableItem[]) => {
-      this.responsables.set(listaNorm);
-      const match =
-        responsableSeleccionar != null && responsableSeleccionar !== ''
-          ? listaNorm.find((r) => String(r.id) === String(responsableSeleccionar))
-          : undefined;
+    const listaNorm = ofLocal?.responsables ?? [];
 
-      this.form.patchValue(
-        {
-          responsableId: match ? match.id : null,
-          cargo: match ? match.cargo : '',
-        },
-        { emitEvent: false },
-      );
-    };
+    this.responsables.set(listaNorm);
 
-    const idNum = Number(oficinaId);
-    if (!Number.isNaN(idNum) && idNum > 0) {
-      this.responsableService.listarPorOficina(idNum).subscribe({
-        next: (res: any) => {
-          const lista = Array.isArray(res) ? res : (res?.content ?? res?.data ?? []);
-          const normalizados = this.normalizarResponsables(lista, oficinaId);
-          aplicarLista(normalizados.length > 0 ? normalizados : (ofLocal?.responsables ?? []));
-        },
-        error: () => {
-          aplicarLista(ofLocal?.responsables ?? []);
-        },
-      });
-    } else {
-      aplicarLista(ofLocal?.responsables ?? []);
-    }
+    const match =
+      responsableSeleccionar != null && responsableSeleccionar !== ''
+        ? listaNorm.find((r) => String(r.id) === String(responsableSeleccionar))
+        : undefined;
+
+    this.form.patchValue(
+      {
+        responsableId: match ? match.id : null,
+        cargo: match ? match.cargo : '',
+      },
+      { emitEvent: false },
+    );
   }
 
   onGrupoChange() {
