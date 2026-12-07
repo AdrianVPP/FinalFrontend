@@ -318,8 +318,9 @@
           <button type="button" class="sb" [disabled]="!puedeModificar()" (click)="modificar()">
             <span class="ico">📝</span>
             <span>Modificar</span>
-          </button><button type="button" class="sb" [disabled]="editando()" (click)="abrirBuscar()">
-          <i>🔍</i>Buscar
+            <button type="button" class="sb" [disabled]="editando()" (click)="abrirBuscar()">
+              <i>🔍</i>Buscar
+            </button>
         </button>
           <button type="button" class="sb" [disabled]="editando() || !hayReg()" (click)="duplicar()">
             <span class="ico">📑</span>
@@ -350,4 +351,78 @@
       </aside>
     </div>
   </div>
+  <!-- Diálogo de Búsqueda -->
+  @if (dialogoBuscar()) {
+  <div class="modal">
+    <div class="modal-box" style="width: 800px;">
+      <div class="modal-title">SELECCIÓN DE CRITERIO DE BÚSQUEDA</div>
+
+      <div style="padding: 10px;">
+        <!-- Filtros (Encabezado azul) -->
+        <div style="display: flex; gap: 5px; background-color: #1e4b86; color: white; padding: 5px; font-size: 11px;">
+          <span style="flex: 1;">Grupo Contable</span>
+          <span style="flex: 1;">Auxiliar</span>
+          <span style="flex: 1;">Oficina</span>
+          <span style="flex: 1;">Responsable</span>
+          <span style="flex: 1;">Código</span>
+          <span style="flex: 1;">Costo</span>
+          <span style="flex: 1;">Estado Registro</span>
+        </div>
+
+        <!-- Inputs de filtro -->
+        <div style="display: flex; gap: 5px; padding: 5px;">
+          <select class="inp" style="flex: 1;"><option></option></select>
+          <select class="inp" style="flex: 1;"><option></option></select>
+          <select class="inp" style="flex: 1;"><option></option></select>
+          <select class="inp" style="flex: 1;"><option></option></select>
+          <input class="inp" style="flex: 1;">
+          <input class="inp" style="flex: 1;">
+          <select class="inp" style="flex: 1;"><option></option></select>
+        </div>
+
+        <!-- Botones Limpiar / Buscar -->
+        <div style="display: flex; justify-content: flex-end; gap: 5px; margin-top: 5px;">
+          <button type="button" class="btn-hoy" (click)="limpiarFiltro()">Limpiar</button>
+          <button type="button" class="btn-hoy" (click)="ejecutarBusqueda()">Buscar</button>
+        </div>
+
+        <!-- Tabla de resultados -->
+        <div style="margin-top: 10px; border: 1px solid #999; height: 200px; overflow-y: auto; background-color: white;">
+          <table class="classic-grid" style="width: 100%; font-size: 11px;">
+            <thead>
+            <tr>
+              <th>UNIDAD</th>
+              <th>CÓDIGO</th>
+              <th>CODCONT</th>
+              <th>AUXILIAR</th>
+              <th>VIDA ÚTIL</th>
+              <th>OFICINA</th>
+              <th>RESPONSABLE</th>
+            </tr>
+            </thead>
+            <tbody>
+            @for (res of resultadosBusqueda; track $index) {
+            <tr>
+              <td>{{ res.unidad }}</td>
+              <td>{{ res.codigo }}</td>
+              <td>{{ res.codcont }}</td>
+              <td>{{ res.auxiliar }}</td>
+              <td>{{ res.vidaUtil }}</td>
+              <td>{{ res.oficina }}</td>
+              <td>{{ res.responsable }}</td>
+            </tr>
+            }
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Botones finales -->
+        <div style="display: flex; justify-content: flex-end; gap: 5px; margin-top: 10px;">
+          <button type="button" class="btn-hoy" (click)="cerrarBuscar()">Aceptar</button>
+          <button type="button" class="btn-hoy" (click)="cerrarBuscar()">Salir</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  }
 </div>

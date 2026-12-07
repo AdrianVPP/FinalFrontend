@@ -175,8 +175,10 @@ export class ActivosFijosComponent {
   agotado = signal(false);
   aviso = signal('');
   dialogoDuplicar = signal(false);
+  dialogoBuscar = signal(false); // 👈 Variable para el diálogo de búsqueda
   ufvManual = signal(false);
   nuevoCodigo = '';
+  resultadosBusqueda: any[] = []; // 👈 Para los resultados de la búsqueda
 
   private local = false;
   private memoria: any[] = [];
@@ -340,29 +342,11 @@ export class ActivosFijosComponent {
     return '';
   }
 
+  // ───────────── DUPLICAR ─────────────
   duplicar() {
     if (!this.hayReg() || this.editando()) return;
     this.nuevoCodigo = '';
-    this.dialogoDuplicar.set(true); // 👈 Esto abre el diálogo
-  }
-  // Variable para controlar la visibilidad del diálogo de búsqueda
-  dialogoBuscar = signal(false);
-
-  // Función para abrirlo
-  abrirBuscar() {
-    if (this.editando()) return; // No permitir buscar si estás editando
-    this.dialogoBuscar.set(true);
-  }
-
-  // Función para cerrarlo
-  cerrarBuscar() {
-    this.dialogoBuscar.set(false);
-  }
-
-  // Aquí iría la lógica de la búsqueda (filtrar los registros)
-  ejecutarBusqueda() {
-    // Lógica para filtrar los registros según los criterios seleccionados
-    this.cerrarBuscar();
+    this.dialogoDuplicar.set(true);
   }
 
   aceptarDuplicar() {
@@ -378,6 +362,26 @@ export class ActivosFijosComponent {
     this.incEspecial.set(false);
     this.modo.set('nuevo');
     this.aplicarModo();
+  }
+
+  // ───────────── BUSCAR ─────────────
+  abrirBuscar() {
+    if (this.editando()) return;
+    this.dialogoBuscar.set(true);
+  }
+
+  cerrarBuscar() {
+    this.dialogoBuscar.set(false);
+  }
+
+  ejecutarBusqueda() {
+    // Aquí va la lógica para filtrar los registros
+    // Por ahora, solo cerramos el diálogo
+    this.cerrarBuscar();
+  }
+
+  limpiarFiltro() {
+    // Lógica para limpiar los filtros
   }
 
   eliminar() {
@@ -730,6 +734,7 @@ export class ActivosFijosComponent {
       { emitEvent: false },
     );
   }
+
   avisoTipo = signal<'error' | 'info'>('error');
 
   private avisar(msg: string, tipo: 'error' | 'info' = 'error') {
