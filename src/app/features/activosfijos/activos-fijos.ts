@@ -56,6 +56,14 @@ export class ActivosFijosComponent {
   private http = inject(HttpClient);
   private oficinaService = inject(OficinaService);
   private responsableService = inject(ResponsableService);
+  // Variables para los filtros de búsqueda
+  filtroGrupo: any = null;
+  filtroAuxiliar: any = null;
+  filtroOficina: any = null;
+  filtroResponsable: any = null;
+  filtroCodigo: string = '';
+  filtroCosto: string = '';
+  filtroEstado: string = '';
 
   private readonly api = 'https://final-tq59.onrender.com/api';
 
@@ -373,11 +381,62 @@ export class ActivosFijosComponent {
   }
 
   ejecutarBusqueda() {
-    this.cerrarBuscar();
+    let resultados = this.registros();
+
+    // Filtrar por Grupo
+    if (this.filtroGrupo) {
+      resultados = resultados.filter((r) => String(r.grupoId) === String(this.filtroGrupo));
+    }
+
+    // Filtrar por Auxiliar
+    if (this.filtroAuxiliar) {
+      resultados = resultados.filter((r) => String(r.auxiliarId) === String(this.filtroAuxiliar));
+    }
+
+    // Filtrar por Oficina
+    if (this.filtroOficina) {
+      resultados = resultados.filter((r) => String(r.oficinaId) === String(this.filtroOficina));
+    }
+
+    // Filtrar por Responsable
+    if (this.filtroResponsable) {
+      resultados = resultados.filter(
+        (r) => String(r.responsableId) === String(this.filtroResponsable),
+      );
+    }
+
+    // Filtrar por Código
+    if (this.filtroCodigo.trim()) {
+      resultados = resultados.filter((r) => r.codigo.includes(this.filtroCodigo.trim()));
+    }
+
+    // Filtrar por Costo
+    if (this.filtroCosto) {
+      resultados = resultados.filter((r) => String(r.costoInicial) === this.filtroCosto);
+    }
+
+    // Filtrar por Estado
+    if (this.filtroEstado) {
+      resultados = resultados.filter((r) => r.estado === this.filtroEstado);
+    }
+
+    // Asignar los resultados a la tabla
+    this.resultadosBusqueda = resultados;
+
+    // Si quieres cerrar el diálogo después de buscar, descomenta esta línea:
+    // this.cerrarBuscar();
   }
 
-  limpiarFiltro() {}
-
+  limpiarFiltro() {
+    this.filtroGrupo = null;
+    this.filtroAuxiliar = null;
+    this.filtroOficina = null;
+    this.filtroResponsable = null;
+    this.filtroCodigo = '';
+    this.filtroCosto = '';
+    this.filtroEstado = '';
+    this.resultadosBusqueda = []; // Limpia la tabla
+  }
   eliminar() {
     if (this.estadoReg() === 'APROBADO') {
       this.avisar('Un activo APROBADO no se elimina');
