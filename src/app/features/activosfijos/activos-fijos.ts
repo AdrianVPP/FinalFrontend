@@ -340,11 +340,29 @@ export class ActivosFijosComponent {
     return '';
   }
 
-
   duplicar() {
     if (!this.hayReg() || this.editando()) return;
     this.nuevoCodigo = '';
-    this.dialogoDuplicar.set(true);
+    this.dialogoDuplicar.set(true); // 👈 Esto abre el diálogo
+  }
+  // Variable para controlar la visibilidad del diálogo de búsqueda
+  dialogoBuscar = signal(false);
+
+  // Función para abrirlo
+  abrirBuscar() {
+    if (this.editando()) return; // No permitir buscar si estás editando
+    this.dialogoBuscar.set(true);
+  }
+
+  // Función para cerrarlo
+  cerrarBuscar() {
+    this.dialogoBuscar.set(false);
+  }
+
+  // Aquí iría la lógica de la búsqueda (filtrar los registros)
+  ejecutarBusqueda() {
+    // Lógica para filtrar los registros según los criterios seleccionados
+    this.cerrarBuscar();
   }
 
   aceptarDuplicar() {
