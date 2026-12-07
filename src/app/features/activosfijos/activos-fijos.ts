@@ -65,8 +65,8 @@ export class ActivosFijosComponent {
   filtroCosto: string = '';
   filtroEstado: string = '';
 
-  private readonly api = 'https://final-tq59.onrender.com/api';
-
+// Debe ser así:
+  private readonly api = 'https://final-tq59.onrender.com/api/v1';
   // ───────────── SEÑALES PARA LOS CATÁLOGOS ─────────────
   readonly grupos = signal<GrupoItem[]>([]);
   readonly auxiliares = signal<AuxiliarItem[]>([]);
