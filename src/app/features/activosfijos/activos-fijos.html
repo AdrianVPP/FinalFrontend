@@ -30,7 +30,7 @@
       <span class="p l" style="--x:15px;--y:215px">GRUPO:</span>
       <select class="p i" style="--x:128px;--y:212px;--w:430px;--h:22px" formControlName="grupoId" (change)="onGrupoChange()">
         <option [ngValue]="null"></option>
-        @for (g of grupos(); track g.id) { <option [ngValue]="g.id">{{ g.descripcion }}</option> }
+        @for (g of grupos(); track $index) { <option [ngValue]="g.id">{{ g.descripcion }}</option> }
       </select>
 
       <span class="p l" style="--x:15px;--y:244px">AUXILIAR:</span>
@@ -42,13 +42,13 @@
       <span class="p l" style="--x:15px;--y:275px">OFICINA:</span>
       <select class="p i" style="--x:128px;--y:272px;--w:430px;--h:22px" formControlName="oficinaId" (change)="onOficinaChange()">
         <option [ngValue]="null"></option>
-        @for (o of oficinas(); track o.id) { <option [ngValue]="o.id">{{ o.descripcion }}</option> }
+        @for (o of oficinas(); track $index) { <option [ngValue]="o.id">{{ o.descripcion }}</option> }
       </select>
 
       <span class="p l" style="--x:15px;--y:306px">RESPONSABLE:</span>
       <select class="p i" style="--x:128px;--y:302px;--w:430px;--h:22px" formControlName="responsableId" (change)="onResponsableChange()">
         <option [ngValue]="null"></option>
-        @for (r of responsables(); track r.id) { <option [ngValue]="r.id">{{ r.nombre }}</option> }
+        @for (r of responsables(); track $index) { <option [ngValue]="r.id">{{ r.nombre }}</option> }
       </select>
 
       <span class="p l" style="--x:17px;--y:335px">CARGO:</span>
@@ -203,12 +203,12 @@
           <label>Nueva Oficina</label>
           <select class="dlg-inp" [ngModel]="trOficina()" (ngModelChange)="trOficina.set($event); trResp.set(null)">
             <option [ngValue]="null"></option>
-            @for (o of oficinas(); track o.id) { <option [ngValue]="o.id">{{ o.descripcion }}</option> }
+            @for (o of oficinas(); track $index) { <option [ngValue]="o.id">{{ o.descripcion }}</option> }
           </select>
           <label>Nuevo Responsable</label>
           <select class="dlg-inp" [ngModel]="trResp()" (ngModelChange)="trResp.set($event)">
             <option [ngValue]="null"></option>
-            @for (r of trResponsables(); track r.id) { <option [ngValue]="r.id">{{ r.nombre }}</option> }
+            @for (r of trResponsables(); track $index) { <option [ngValue]="r.id">{{ r.nombre }}</option> }
           </select>
         </div>
         <div class="msg-btns">
@@ -233,7 +233,7 @@
           <label>Oficina
             <select class="dlg-inp" [(ngModel)]="filtro.oficinaId">
               <option value="">Todas</option>
-              @for (o of oficinasTodas(); track o.id) { <option [value]="o.id">{{ o.descripcion }}</option> }
+              @for (o of oficinasTodas(); track $index) { <option [value]="o.id">{{ o.descripcion }}</option> }
             </select>
           </label>
           <label>Estado registro
@@ -252,7 +252,7 @@
           <table>
             <thead><tr><th>Código</th><th>Grupo</th><th>Oficina</th><th>Descripción</th><th>Estado</th></tr></thead>
             <tbody>
-            @for (r of resultados(); track r.id) {
+            @for (r of resultados(); track $index) {
             <tr [class.sel]="r.id === elegido()" (click)="elegido.set(r.id)" (dblclick)="elegido.set(r.id); aceptarBusqueda()">
               <td>{{ r.codigo }}</td><td>{{ nombreGrupo(r.grupoId) }}</td>
               <td>{{ nombreOficina(r.oficinaId) }}</td><td>{{ r.descripcion }}</td><td>{{ r.estado }}</td>

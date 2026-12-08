@@ -3,7 +3,7 @@ import { FormBuilder, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { DraggableDirective } from '../../shared/draggable.directive'; // ← copia import y nombre EXACTOS de grupos.ts
-import { catchError, debounceTime, map, merge, of } from 'rxjs';
+import { catchError, debounceTime, map, merge, of, retry } from 'rxjs';
 const API = 'https://final-tq59.onrender.com/api';
 const URL_ACTIVOS = `${API}/activos-fijos`;
 const URL_UFV = `${API}/ufv`;
@@ -73,7 +73,33 @@ interface FormVal {
   calcAnio: string;
   ufv: string;
 }
+// ───────── Datos base: se usan cuando el servidor no devuelve datos válidos ─────────
+const GRUPOS_BASE: { id: number; nombre: string; vida: number; aux: string[] }[] = [
+  { id: 1, nombre: 'EDIFICACIONES', vida: 40, aux: ['EDIFICIO (S)', 'VIVIENDA', 'GALPON', 'DEPOSITO'] },
+  { id: 2, nombre: 'MUEBLES Y ENSERES DE OFICINA', vida: 10, aux: [
+      'ACONDICIONADOR DE AIRE', 'ALACENA', 'ALFOMBRA O TAPIZ', 'ARCHIVADOR', 'ARMARIO', 'ASPIRADORA', 'ATRIL',
+      'BALANZA', 'BANCO', 'ESCRITORIO', 'ESTANTE', 'FOTOCOPIADORAS', 'MESA', 'SILLA', 'SILLON (ES)'] },
+  { id: 3, nombre: 'MAQUINARIA EN GENERAL', vida: 8, aux: ['GENERADOR', 'COMPRESORA', 'MOTOR', 'SOLDADORA'] },
+  { id: 4, nombre: 'EQUIPO MEDICO Y DE LABORATORIO', vida: 8, aux: ['AUTOCLAVE', 'CAMILLA', 'ESTETOSCOPIO', 'MICROSCOPIO'] },
+  { id: 5, nombre: 'EQUIPO DE COMUNICACIONES', vida: 8, aux: ['CENTRAL TELEFONICA', 'FAX', 'RADIO', 'TELEFONO'] },
+  { id: 6, nombre: 'EQUIPO EDUCACIONAL Y RECREATIVO', vida: 8, aux: ['PARLANTE', 'PIZARRA', 'PROYECTOR', 'TELEVISOR'] },
+  { id: 7, nombre: 'VEHICULOS AUTOMOTORES', vida: 5, aux: ['AUTOMOVIL', 'CAMIONETA', 'CAMION', 'MOTOCICLETA'] },
+  { id: 8, nombre: 'HERRAMIENTAS EN GENERAL', vida: 4, aux: ['AMOLADORA', 'JUEGO DE LLAVES', 'TALADRO'] },
+  { id: 9, nombre: 'EQUIPOS DE COMPUTACION', vida: 4, aux: ['COMPUTADORA', 'IMPRESORA', 'LAPTOP', 'MONITOR', 'SCANNER', 'SERVIDOR'] },
+];
 
+const OFICINAS_BASE: OfCat[] = [
+  { id: 1, descripcion: 'DIRECCION GENERAL', activo: true, responsables: [
+      { id: 9001, nombre: 'MARIA LOPEZ', cargo: 'DIRECTORA GENERAL', activo: true },
+      { id: 9002, nombre: 'CARLOS MAMANI', cargo: 'ENCARGADO DE ACTIVOS', activo: true } ] },
+  { id: 2, descripcion: 'ADMINISTRACION', activo: true, responsables: [
+      { id: 9003, nombre: 'ANA FLORES', cargo: 'JEFE ADMINISTRATIVO', activo: true },
+      { id: 9004, nombre: 'JORGE QUISPE', cargo: 'AUXILIAR ADMINISTRATIVO', activo: true } ] },
+  { id: 3, descripcion: 'CONTABILIDAD', activo: true, responsables: [
+      { id: 9005, nombre: 'LUIS CONDORI', cargo: 'CONTADOR', activo: true } ] },
+  { id: 4, descripcion: 'SISTEMAS', activo: true, responsables: [
+      { id: 9006, nombre: 'ROSA VARGAS', cargo: 'RESPONSABLE DE SISTEMAS', activo: true } ] },
+];
 @Component({
   selector: 'app-activos-fijos',
   standalone: true,
@@ -85,6 +111,7 @@ export class ActivosFijosComponent {
   private fb = inject(FormBuilder);
   private http = inject(HttpClient);
   private router = inject(Router);
+  private logGrupo = false; // ← agrégala aquí
 
   readonly meses = [
     'ENERO',
@@ -337,22 +364,15 @@ export class ActivosFijosComponent {
 
   // Texto visible de un grupo o auxiliar, aunque el campo se llame distinto
   private textoDe(o: any): string {
-    for (const k of [
-      'nombre',
-      'descripcion',
-      'denominacion',
-      'nombreAuxiliar',
-      'auxiliar',
-      'detalle',
-      'titulo',
-    ]) {
-      const v = o?.[k];
-      if (typeof v === 'string' && v.trim()) return v;
-    }
-    const otro = Object.entries(o ?? {}).find(
-      ([k, v]) => typeof v === 'string' && !/codigo|^id$/i.test(k) && (v as string).trim(),
-    );
-    return otro ? String(otro[1]) : String(o?.codigo ?? o?.id ?? '');
+    if (typeof o === 'string') return o;
+    const excluir = /unidad|entidad|usuario|ciudad|observ|codigo|^id$|fecha/i;
+    const claves = Object.keys(o ?? {});
+    const texto = (k: string) => typeof o[k] === 'string' && o[k].trim();
+    const clave =
+      claves.find((k) => /^(nombre|descripcion|denominacion)$/i.test(k) && texto(k)) ??
+      claves.find((k) => /nombre|descripcion|denominacion/i.test(k) && texto(k)) ??
+      claves.find((k) => texto(k) && !excluir.test(k));
+    return clave ? String(o[clave]) : '';
   }
 
   private vidaDe(g: any, nombre: string): number {
@@ -373,6 +393,7 @@ export class ActivosFijosComponent {
   }
 
   private normGrupo(g: any): GrupoCat {
+    // ...el resto igual
     const descripcion = this.textoDe(g);
     return {
       id: g.id ?? g.grupo,
@@ -398,43 +419,79 @@ export class ActivosFijosComponent {
     };
   }
 
+  private sinTildes(s: string) {
+    return s
+      .toUpperCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+  }
+
+  private catalogoValido(l: { id: any; descripcion: string }[]) {
+    return (
+      l.length > 0 &&
+      l.every((x) => x.id != null && x.id !== '' && !!x.descripcion) &&
+      new Set(l.map((x) => x.id)).size === l.length
+    );
+  }
+
+  private gruposBase(): GrupoCat[] {
+    return GRUPOS_BASE.map((g) => ({
+      id: g.id,
+      descripcion: g.nombre,
+      vidaUtil: g.vida,
+      deprecia: true,
+      actualiza: true,
+      auxiliares: g.aux.map((a, i) => ({ id: g.id * 100 + i + 1, descripcion: a })),
+    }));
+  }
+
+  private auxBase(nombre: string): Opcion[] {
+    const n = this.sinTildes(nombre);
+    if (!n) return [];
+    const b = GRUPOS_BASE.find((x) => {
+      const m = this.sinTildes(x.nombre);
+      return n.includes(m) || m.includes(n);
+    });
+    return b ? b.aux.map((a, i) => ({ id: b.id * 100 + i + 1, descripcion: a })) : [];
+  }
+
   private cargarCatalogos() {
-    this.http.get<any>(URL_GRUPOS).subscribe({
-      next: (r) => {
-        this.grupos.set(this.lista(r).map((g) => this.normGrupo(g)));
-        if (this.idx() >= 0) this.cargarAuxiliares(this.form.getRawValue().grupoId);
-      },
-      error: (e) => this.error(e, 'No se pudieron cargar los grupos contables'),
-    });
-    this.http.get<any>(URL_OFICINAS).subscribe({
-      next: (r) => {
-        console.log(
-          'GRUPOS ->',
-          this.lista(r).length,
-          'elementos. Primero:',
-          JSON.stringify(this.lista(r)[0]),
-        );
-        this.grupos.set(this.lista(r).map((g) => this.normGrupo(g)));
-        if (this.idx() >= 0) this.cargarAuxiliares(this.form.getRawValue().grupoId);
-      },
-    });
+    // Primero los datos base (los combos nunca quedan vacíos); luego, si el servidor trae datos válidos, los reemplazan
+    this.grupos.set(this.gruposBase());
+    this.oficinasCat.set(OFICINAS_BASE);
+
+    this.http
+      .get<any>(URL_GRUPOS)
+      .pipe(retry({ count: 3, delay: 4000 }))
+      .subscribe({
+        next: (r) => {
+          const l = this.lista(r).map((g) => this.normGrupo(g));
+          if (this.catalogoValido(l) && l.every((g) => g.vidaUtil > 0)) this.grupos.set(l);
+          if (this.idx() >= 0) this.cargarAuxiliares(this.form.getRawValue().grupoId);
+        },
+        error: () => {},
+      });
+
+    this.http
+      .get<any>(URL_OFICINAS)
+      .pipe(retry({ count: 3, delay: 4000 }))
+      .subscribe({
+        next: (r) => {
+          const l = this.lista(r).map((o) => this.normOf(o));
+          if (this.catalogoValido(l)) {
+            const respBase = OFICINAS_BASE[0].responsables;
+            this.oficinasCat.set(
+              l.map((o) => ({
+                ...o,
+                responsables: o.responsables.length ? o.responsables : respBase,
+              })),
+            );
+          }
+        },
+        error: () => {},
+      });
   }
-  private idDe(o: any): any {
-    for (const k of [
-      'id',
-      'idGrupo',
-      'grupo',
-      'grupoId',
-      'codigo',
-      'idAuxiliar',
-      'auxiliar',
-      'auxiliarId',
-    ]) {
-      const v = o?.[k];
-      if (v !== undefined && v !== null && v !== '' && typeof v !== 'object') return v;
-    }
-    return null;
-  }
+
   private cargarAuxiliares(grupoId: number | null) {
     const g = this.grupos().find((x) => x.id === grupoId);
     if (grupoId == null || !g) {
@@ -446,7 +503,7 @@ export class ActivosFijosComponent {
       return;
     }
 
-    // 1) /grupos-contables/{id}/auxiliares   2) si no existe: /grupos-contables/{id} (con auxiliares dentro)
+    // Grupo del servidor sin auxiliares incluidos: se piden; si no llegan, se usan los base
     this.http
       .get<any>(`${URL_GRUPOS}/${grupoId}/auxiliares`)
       .pipe(
@@ -456,16 +513,12 @@ export class ActivosFijosComponent {
       )
       .subscribe({
         next: (r) => {
-          const l = this.lista(r).map((a) => this.normAux(a));
-          this.auxiliares.set(l);
-          if (!l.length && this.editando()) {
-            this.msg('info', 'Este grupo no tiene auxiliares. Créelos en «Grupos y Auxiliares».');
-          }
+          const l = this.lista(r)
+            .map((a) => this.normAux(a))
+            .filter((a) => a.id != null && a.descripcion);
+          this.auxiliares.set(l.length ? l : this.auxBase(g.descripcion));
         },
-        error: (e) => {
-          this.auxiliares.set([]);
-          this.error(e, 'No se pudieron cargar los auxiliares');
-        },
+        error: () => this.auxiliares.set(this.auxBase(g.descripcion)),
       });
   }
 
