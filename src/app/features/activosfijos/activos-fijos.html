@@ -1,403 +1,275 @@
 <div class="floating-window" appDraggable=".title-bar">
   <div class="win">
-    <div class="title-bar">ADMINISTRACION DE ACTIVOS FIJOS</div>
 
+    <div class="title-bar">ADMINISTRACION DE ACTIVOS FIJOS</div>
     <div class="banner">
-      <div class="banner-meta">
-        <span><b>UNIDAD:</b> val</span>
-        <span>no c</span>
-      </div>
-      <div class="banner-title">ACTIVOS FIJOS</div>
+      <span class="unidad"><b>UNIDAD:</b> val &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; no c</span>
+      <span class="titulo">ACTIVOS FIJOS</span>
     </div>
 
-    @if (incEspecial()) { <span class="p inc-esp">Inc. Especial</span> }
-    @if (agotado()) { <span class="p aviso-rojo">ESTE ACTIVO SE DEBE REVALORIZAR O DAR DE BAJA</span> }
-    @if (aviso()) {
-    <div class="vsiaf-toast" [class.is-error]="avisoTipo() === 'error'" role="alert">
-      <div class="vsiaf-toast-msg">{{ aviso() }}</div>
+    <form [formGroup]="form">
+
+      <!-- Bloque 1 -->
+      <div class="box" style="--x:5px;--y:96px;--w:895px;--h:74px"></div>
+      <span class="p l b" style="--x:16px;--y:108px">CODIGO:</span>
+      <input class="p i" style="--x:128px;--y:105px;--w:189px;--h:21px" formControlName="codigo">
+      <span class="p l" style="--x:16px;--y:134px">CODIGO ADI:</span>
+      <input class="p i" style="--x:128px;--y:133px;--w:189px;--h:21px" formControlName="codigoAdi">
+      <span class="p l" style="--x:437px;--y:108px">INCORPORACION:</span>
+      <input class="p i c" style="--x:570px;--y:106px;--w:33px;--h:21px" formControlName="dia" placeholder="00">
+      <input class="p i c" style="--x:609px;--y:106px;--w:33px;--h:21px" formControlName="mes" placeholder="00">
+      <input class="p i c" style="--x:648px;--y:106px;--w:48px;--h:21px" formControlName="anio" placeholder="0000">
+      <span class="p l" style="--x:719px;--y:108px">INDICE UFV:</span>
+      <input class="p i" style="--x:815px;--y:106px;--w:72px;--h:21px" formControlName="indiceUfv">
+
+      <!-- Bloque 2 -->
+      <div class="box" style="--x:5px;--y:176px;--w:895px;--h:334px"></div>
+      <span class="p l" style="--x:15px;--y:185px">DESCRIPCION:</span>
+      <input class="p i" style="--x:128px;--y:182px;--w:767px;--h:22px" formControlName="descripcion">
+
+      <span class="p l" style="--x:15px;--y:215px">GRUPO:</span>
+      <select class="p i" style="--x:128px;--y:212px;--w:430px;--h:22px" formControlName="grupoId" (change)="onGrupoChange()">
+        <option [ngValue]="null"></option>
+        @for (g of grupos(); track g.id) { <option [ngValue]="g.id">{{ g.descripcion }}</option> }
+      </select>
+
+      <span class="p l" style="--x:15px;--y:244px">AUXILIAR:</span>
+      <select class="p i" style="--x:128px;--y:241px;--w:430px;--h:22px" formControlName="auxiliarId">
+        <option [ngValue]="null"></option>
+        @for (a of auxiliares(); track a.id) { <option [ngValue]="a.id">{{ a.descripcion }}</option> }
+      </select>
+
+      <span class="p l" style="--x:15px;--y:275px">OFICINA:</span>
+      <select class="p i" style="--x:128px;--y:272px;--w:430px;--h:22px" formControlName="oficinaId" (change)="onOficinaChange()">
+        <option [ngValue]="null"></option>
+        @for (o of oficinas(); track o.id) { <option [ngValue]="o.id">{{ o.descripcion }}</option> }
+      </select>
+
+      <span class="p l" style="--x:15px;--y:306px">RESPONSABLE:</span>
+      <select class="p i" style="--x:128px;--y:302px;--w:430px;--h:22px" formControlName="responsableId" (change)="onResponsableChange()">
+        <option [ngValue]="null"></option>
+        @for (r of responsables(); track r.id) { <option [ngValue]="r.id">{{ r.nombre }}</option> }
+      </select>
+
+      <span class="p l" style="--x:17px;--y:335px">CARGO:</span>
+      <input class="p i" style="--x:130px;--y:332px;--w:767px;--h:20px" formControlName="cargo" readonly>
+
+      <span class="p l" style="--x:15px;--y:363px">ESTADO ACTIVO:</span>
+      <select class="p i" style="--x:130px;--y:360px;--w:428px;--h:22px" formControlName="estadoActivo">
+        <option value=""></option>
+        @for (e of estadosActivo; track e) { <option [value]="e">{{ e }}</option> }
+      </select>
+
+      <span class="p l" style="--x:15px;--y:392px">OBSERVACIONES:</span>
+      <textarea class="p i" style="--x:130px;--y:390px;--w:428px;--h:57px" formControlName="observaciones"></textarea>
+
+      <label class="p chk" style="--x:581px;--y:213px"><input type="checkbox" formControlName="depreciar"> DEPRECIAR</label>
+      <label class="p chk" style="--x:746px;--y:213px"><input type="checkbox" formControlName="actualizar"> ACTUALIZAR</label>
+      <span class="p estado" style="--x:581px;--y:254px">{{ estadoReg() }}</span>
+      @if (incEspecial()) { <span class="p inc-esp" style="--x:590px;--y:288px">Inc. Especial</span> }
+
+      <span class="p l" style="--x:581px;--y:363px">ID BIEN:</span>
+      <input class="p i" style="--x:713px;--y:360px;--w:182px;--h:22px" formControlName="idBien">
+      <span class="p l" style="--x:581px;--y:392px">ORG.FINANCIADOR:</span>
+      <select class="p i" style="--x:713px;--y:389px;--w:182px;--h:22px" formControlName="orgFinanciador">
+        <option value=""></option>
+        @for (o of orgsFinanciadores; track o.codigo) { <option [value]="o.codigo">{{ o.codigo }} {{ o.nombre }}</option> }
+      </select>
+      <span class="p l" style="--x:581px;--y:421px">NRO CONVENIO:</span>
+      <input class="p i" style="--x:713px;--y:418px;--w:182px;--h:22px" formControlName="nroConvenio">
+
+      <span class="p l" style="--x:36px;--y:454px">COSTO INICIAL</span>
+      <input class="p i r" style="--x:25px;--y:474px;--w:111px;--h:23px" type="number" step="any" formControlName="costoInicial">
+      <span class="p l" style="--x:216px;--y:455px">DEP.ACU INICIAL</span>
+      <input class="p i r" style="--x:209px;--y:474px;--w:111px;--h:23px" type="number" step="any" formControlName="depAcuInicial">
+      <span class="p l" style="--x:387px;--y:455px">FACTOR ACTUAL</span>
+      <input class="p i r" style="--x:401px;--y:474px;--w:74px;--h:23px" type="number" step="any" formControlName="factorActual">
+      <span class="p l" style="--x:581px;--y:476px">VALOR ACTUAL:</span>
+      <input class="p i r" style="--x:713px;--y:474px;--w:182px;--h:22px" formControlName="valorActual" readonly>
+
+      <!-- Bloque 3 -->
+      <div class="box" style="--x:5px;--y:516px;--w:895px;--h:128px"></div>
+      @if (agotado()) {
+      <span class="p aviso-rojo" style="--x:16px;--y:522px">ESTE ACTIVO SE DEBE REVALORIZAR O DAR DE BAJA</span>
+      }
+      <span class="p l" style="--x:581px;--y:531px">DEP.ACUMULADA:</span>
+      <input class="p i r" style="--x:713px;--y:529px;--w:179px;--h:21px" formControlName="depAcumulada" readonly>
+      <span class="p l" style="--x:44px;--y:552px">VIDA</span>
+      <input class="p i r" style="--x:41px;--y:571px;--w:36px;--h:20px" type="number" step="any" formControlName="vidaAnios">
+      <span class="p l" style="--x:91px;--y:572px">Años</span>
+      <input class="p i r" style="--x:150px;--y:571px;--w:36px;--h:20px" type="number" formControlName="vidaDias">
+      <span class="p l" style="--x:197px;--y:572px">dias</span>
+      <span class="p l" style="--x:246px;--y:552px">% DEPRECIA.</span>
+      <input class="p i r" style="--x:267px;--y:571px;--w:43px;--h:20px" type="number" step="any" formControlName="porcDep">
+      <span class="p l" style="--x:419px;--y:552px">DEP.GESTION</span>
+      <input class="p i r" style="--x:409px;--y:571px;--w:110px;--h:20px" formControlName="depGestion" readonly>
+      <span class="p l" style="--x:581px;--y:568px">VALOR NETO:</span>
+      <input class="p i r" style="--x:713px;--y:565px;--w:179px;--h:21px" formControlName="valorNeto" readonly>
+
+      <div class="hsep" style="--x:5px;--y:596px;--w:895px"></div>
+      <div class="vsep" style="--x:146px;--y:596px;--h:48px"></div>
+      <div class="vsep" style="--x:223px;--y:596px;--h:48px"></div>
+      <div class="vsep" style="--x:405px;--y:596px;--h:48px"></div>
+      <div class="vsep" style="--x:522px;--y:596px;--h:48px"></div>
+      <div class="vsep" style="--x:697px;--y:596px;--h:48px"></div>
+
+      <span class="p l b" style="--x:16px;--y:610px">CALCULADOS A:</span>
+      <span class="p l" style="--x:156px;--y:610px">DIA</span>
+      <input class="p i c" style="--x:191px;--y:609px;--w:27px;--h:20px" formControlName="calcDia">
+      <span class="p l" style="--x:236px;--y:610px">MES</span>
+      <input class="p i c" style="--x:283px;--y:609px;--w:30px;--h:20px" formControlName="calcMes">
+      <span class="p gris" style="--x:319px;--y:609px;--w:81px;--h:20px">{{ mesNombre() }}</span>
+      <span class="p l" style="--x:421px;--y:610px">AÑO</span>
+      <input class="p i c" style="--x:469px;--y:609px;--w:50px;--h:20px" formControlName="calcAnio">
+      <span class="p l b" style="--x:542px;--y:610px">UFV:</span>
+      <input class="p i c" style="--x:599px;--y:609px;--w:78px;--h:20px" formControlName="ufv">
+      <button type="button" class="p btn-hoy" style="--x:732px;--y:608px;--w:145px;--h:22px" (click)="hoy()">Hoy</button>
+
+      <!-- Navegación -->
+      <div class="box" style="--x:5px;--y:648px;--w:895px;--h:52px"></div>
+      <div class="vsep" style="--x:768px;--y:648px;--h:52px"></div>
+      <button type="button" class="p nav" style="--x:303px;--y:662px;--w:75px;--h:22px" [disabled]="esPrimero() || editando()" (click)="primero()">Primero</button>
+      <button type="button" class="p nav" style="--x:393px;--y:662px;--w:75px;--h:22px" [disabled]="esPrimero() || editando()" (click)="anterior()">Anterior</button>
+      <button type="button" class="p nav" style="--x:482px;--y:662px;--w:75px;--h:22px" [disabled]="esUltimo() || editando()" (click)="siguiente()">Siguiente</button>
+      <button type="button" class="p nav" style="--x:573px;--y:662px;--w:75px;--h:22px" [disabled]="esUltimo() || editando()" (click)="ultimo()">Ultimo</button>
+      <button type="button" class="p aprobar" style="--x:785px;--y:657px;--w:102px;--h:28px" [disabled]="!puedeAprobar()" (click)="aprobar()">Aprobar</button>
+    </form>
+
+    <!-- Panel derecho -->
+    <div class="side">
+      <button type="button" class="sb" style="--y:13px" (click)="editando() ? guardar() : nuevo()">
+        <i>{{ editando() ? '💾' : '📄' }}</i>{{ editando() ? 'Guardar' : 'Nuevo' }}
+      </button>
+      <button type="button" class="sb" style="--y:80px"  [disabled]="!puedeModificar()" (click)="modificar()"><i>📝</i>Modificar</button>
+      <button type="button" class="sb" style="--y:151px" [disabled]="editando() || !hayReg()" (click)="duplicar()"><i>📑</i>Duplicar</button>
+      <button type="button" class="sb" style="--y:220px" [disabled]="!puedeTransferir()" (click)="abrirTransferir()"><i>🔁</i>Transferer</button>
+      <button type="button" class="sb" style="--y:291px" [disabled]="editando()" (click)="abrirBuscar()"><i>🔍</i>Buscar</button>
+      <button type="button" class="sb" style="--y:361px" [disabled]="!puedeEliminar()" (click)="eliminar()"><i>🗑️</i>Eliminar</button>
+      <button type="button" class="sb" style="--y:427px" [disabled]="!editando()" (click)="cancelar()"><i>✖️</i>Cancel</button>
+    </div>
+    <div class="side2">
+      <button type="button" class="sb salir" [disabled]="editando()" (click)="salir()"><i>🚪</i>Salir</button>
+    </div>
+
+    <!-- ───────── Diálogos ───────── -->
+    @if (dialogo(); as d) {
+    <div class="modal">
+      <div class="msgbox">
+        <div class="msg-title"><span>VSIAF</span><button type="button" (click)="cerrarDialogo()">✕</button></div>
+        <div class="msg-body">
+          <span class="ico" [class.err]="d.tipo === 'error'">{{ d.tipo === 'error' ? '✕' : 'i' }}</span>
+          <span>{{ d.texto }}</span>
+        </div>
+        <button type="button" class="msg-ok" (click)="cerrarDialogo()">Aceptar</button>
+      </div>
     </div>
     }
 
-    <div class="content-wrapper">
-      <form [formGroup]="form" class="form-main">
-
-        <!-- BLOQUE 1: Códigos e Incorporación -->
-        <fieldset class="box">
-          <div class="row-top-1">
-            <div class="col-codigos">
-              <div class="line">
-                <label class="lbl w-cod">CODIGO:</label>
-                <input class="inp w-170" formControlName="codigo">
-              </div>
-              <div class="line">
-                <label class="lbl w-cod">CODIGO ADI:</label>
-                <input class="inp w-170" formControlName="codigoAdi">
-              </div>
-            </div>
-
-            <div class="col-incorp">
-              <label class="lbl w-auto">INCORPORACION:</label>
-              <input class="inp center w-34" formControlName="dia" placeholder="00">
-              <input class="inp center w-34" formControlName="mes" placeholder="00">
-              <input class="inp center w-50" formControlName="anio" placeholder="0000">
-              <label class="lbl w-auto ml-12">INDICE UFV:</label>
-              <input class="inp right w-68" formControlName="indiceUfv">
-            </div>
-          </div>
-        </fieldset>
-
-        <!-- BLOQUE 2: Datos Generales y Valores Iniciales -->
-        <fieldset class="box">
-          <div class="line">
-            <label class="lbl w-115">DESCRIPCION:</label>
-            <input class="inp flex-1" formControlName="descripcion">
-          </div>
-
-          <div class="line-split">
-            <div class="col-izq">
-              <div class="line">
-                <label class="lbl w-115">GRUPO:</label>
-                <select class="inp w-330" formControlName="grupoId" (change)="onGrupoChange()">
-                  <option [ngValue]="null"></option>
-                  @for (g of grupos(); track g.id) {
-                  <option [ngValue]="g.id">{{ g.descripcion }}</option>
-                  }
-                </select>
-              </div>
-
-              <div class="line">
-                <label class="lbl w-115">AUXILIAR:</label>
-                <select class="inp w-330" formControlName="auxiliarId">
-                  <option [ngValue]="null"></option>
-                  @for (a of auxiliares(); track $index) {
-                  <option [ngValue]="a.id">{{ a.descripcion }}</option>
-                  }
-                </select>
-              </div>
-
-              <div class="line">
-                <label class="lbl w-115">OFICINA:</label>
-                <select class="inp w-330" formControlName="oficinaId" (change)="onOficinaChange()">
-                  <option [ngValue]="null"></option>
-                  @for (o of oficinas(); track $index) {
-                  <option [ngValue]="o.id">{{ o.nombre || o.descripcion }}</option>
-                  }
-                </select>
-              </div>
-
-              <div class="line">
-                <label class="lbl w-115">RESPONSABLE:</label>
-                <select class="inp w-330" formControlName="responsableId" (change)="onResponsableChange()">
-                  <option [ngValue]="null"></option>
-                  @for (r of responsables(); track $index) {
-                  <option [ngValue]="r.id">{{ r.nombre }}</option>
-                  }
-                </select>
-              </div>
-            </div>
-
-            <div class="col-der-estado">
-              <div class="checks-row">
-                <label class="chk"><input type="checkbox" formControlName="depreciar"> DEPRECIAR</label>
-                <label class="chk"><input type="checkbox" formControlName="actualizar"> ACTUALIZAR</label>
-              </div>
-              <div class="estado-grande">{{ estadoReg() }}</div>
-            </div>
-          </div>
-
-          <div class="line">
-            <label class="lbl w-115">CARGO:</label>
-            <input class="inp flex-1" formControlName="cargo" readonly>
-          </div>
-
-          <div class="line-2col">
-            <div class="col-52">
-              <div class="line">
-                <label class="lbl w-115">ESTADO ACTIVO:</label>
-                <select class="inp flex-1" formControlName="estadoActivo">
-                  <option value=""></option>
-                  @for (e of estadosActivo; track e) {
-                  <option [value]="e">{{ e }}</option>
-                  }
-                </select>
-              </div>
-
-              <div class="line align-start">
-                <label class="lbl w-115 pt-2">OBSERVACIONES:</label>
-                <textarea class="inp obs-area flex-1" formControlName="observaciones"></textarea>
-              </div>
-            </div>
-
-            <div class="col-48">
-              <div class="line">
-                <label class="lbl w-125">ID BIEN:</label>
-                <input class="inp flex-1" formControlName="idBien">
-              </div>
-              <div class="line">
-                <label class="lbl w-125">ORG.FINANCIADOR:</label>
-                <select class="inp flex-1" formControlName="orgFinanciador">
-                  <option value=""></option>
-                  @for (f of orgsFinanciadores(); track f.codigo) {
-                  <option [value]="f.codigo">{{ f.codigo }} - {{ f.nombre }}{{ f.sigla ? ' (' + f.sigla + ')' : '' }}</option>
-                  }
-                </select>
-              </div>
-              <div class="line">
-                <label class="lbl w-125">NRO CONVENIO:</label>
-                <input class="inp flex-1" formControlName="nroConvenio">
-              </div>
-            </div>
-          </div>
-
-          <div class="valores-fila-1">
-            <div class="metric-box">
-              <label class="lbl-top">COSTO INICIAL</label>
-              <input class="inp right w-115" type="number" step="0.01" formControlName="costoInicial">
-            </div>
-            <div class="metric-box">
-              <label class="lbl-top">DEP ACU INICIAL</label>
-              <input class="inp right w-115" type="number" step="0.01" formControlName="depAcuInicial">
-            </div>
-            <div class="metric-box">
-              <label class="lbl-top">FACTOR ACTUAL</label>
-              <input class="inp right w-95" type="number" step="0.000001" formControlName="factorActual">
-            </div>
-            <div class="metric-inline">
-              <label class="lbl w-115">VALOR ACTUAL:</label>
-              <input class="inp right w-130" formControlName="valorActual" readonly>
-            </div>
-          </div>
-        </fieldset>
-
-        <!-- BLOQUE 3: Vida Útil, Depreciaciones y Calculados -->
-        <fieldset class="box">
-          <div class="valores-fila-2">
-            <div class="vida-group">
-              <div class="metric-box">
-                <label class="lbl-top">VIDA</label>
-                <div class="inline-unit">
-                  <input class="inp right w-48" type="number" step="0.01" formControlName="vidaAnios">
-                  <span class="unit-txt">Años</span>
-                </div>
-              </div>
-              <div class="metric-box">
-                <label class="lbl-top">&nbsp;</label>
-                <div class="inline-unit">
-                  <input class="inp right w-48" type="number" formControlName="vidaDias">
-                  <span class="unit-txt">dias</span>
-                </div>
-              </div>
-            </div>
-
-            <div class="metric-box">
-              <label class="lbl-top">% DEPRECIA.</label>
-              <input class="inp right w-64" type="number" step="0.01" formControlName="porcDep">
-            </div>
-
-            <div class="metric-box">
-              <label class="lbl-top">DEP.GESTION</label>
-              <input class="inp right w-115" formControlName="depGestion" readonly>
-            </div>
-
-            <div class="col-neto">
-              <div class="line">
-                <label class="lbl w-125">DEP.ACUMULADA:</label>
-                <input class="inp right w-130" formControlName="depAcumulada" readonly>
-              </div>
-              <div class="line">
-                <label class="lbl w-125">VALOR NETO:</label>
-                <input class="inp right w-130" formControlName="valorNeto" readonly>
-              </div>
-            </div>
-          </div>
-
-          <div class="calc-bar">
-            <label class="lbl b w-auto">CALCULADOS A:</label>
-            <label class="lbl w-auto">DIA</label>
-            <input class="inp center w-34" formControlName="calcDia">
-            <label class="lbl w-auto">MES</label>
-            <input class="inp center w-34" formControlName="calcMes">
-            <span class="mes-badge">{{ mesNombre() }}</span>
-            <label class="lbl w-auto">AÑO</label>
-            <input class="inp center w-50" formControlName="calcAnio">
-            <label class="lbl b w-auto">UFV:</label>
-            <input class="inp right w-74" formControlName="ufv">
-            <button type="button" class="btn-hoy" (click)="hoy()">Hoy</button>
-          </div>
-        </fieldset>
-
-        <!-- BLOQUE 4: Barra inferior de navegación y aprobar -->
-        <div class="footer-nav">
-          <div class="nav-group">
-            <button type="button" class="nav-btn" [disabled]="esPrimero() || editando()" (click)="primero()">Primero</button>
-            <button type="button" class="nav-btn" [disabled]="esPrimero() || editando()" (click)="anterior()">Anterior</button>
-            <button type="button" class="nav-btn" [disabled]="esUltimo() || editando()" (click)="siguiente()">Siguiente</button>
-            <button type="button" class="nav-btn" [disabled]="esUltimo() || editando()" (click)="ultimo()">Ultimo</button>
-          </div>
-          <button type="button" class="btn-aprobar" [disabled]="!puedeAprobar()" (click)="aprobar()">Aprobar</button>
+    @if (confirmar(); as c) {
+    <div class="modal">
+      <div class="msgbox">
+        <div class="msg-title"><span>Mensaje</span></div>
+        <div class="msg-body"><span class="ico">?</span><span>{{ c.texto }}</span></div>
+        <div class="msg-btns">
+          <button type="button" (click)="si()">Sí</button>
+          <button type="button" (click)="no()">No</button>
         </div>
-
-      </form>
-
-      <!-- Panel lateral derecho -->
-      <aside class="side-panel">
-        <div class="side-actions">
-          <button type="button" class="sb" (click)="editando() ? guardar() : nuevo()">
-            <span class="ico">{{ editando() ? '💾' : '📄' }}</span>
-            <span>{{ editando() ? 'Guardar' : 'Nuevo' }}</span>
-          </button>
-
-          <button type="button" class="sb" [disabled]="!puedeModificar()" (click)="modificar()">
-            <span class="ico">📝</span>
-            <span>Modificar</span>
-          </button>
-
-          <!-- 👇 BOTÓN DE BUSCAR CORREGIDO (ya no está anidado) -->
-          <button type="button" class="sb" [disabled]="editando()" (click)="abrirBuscar()">
-            <span class="ico">🔍</span>
-            <span>Buscar</span>
-          </button>
-
-          <button type="button" class="sb" [disabled]="editando() || !hayReg()" (click)="duplicar()">
-            <span class="ico">📑</span>
-            <span>Duplicar</span>
-          </button>
-
-          <button type="button" class="sb" [disabled]="editando() || !hayReg()">
-            <span class="ico">🔁</span>
-            <span>Transferer</span>
-          </button>
-
-          <button type="button" class="sb" [disabled]="!puedeEliminar()" (click)="eliminar()">
-            <span class="ico">🗑️</span>
-            <span>Eliminar</span>
-          </button>
-
-          <button type="button" class="sb" [disabled]="!editando()" (click)="cancelar()">
-            <span class="ico">✖️</span>
-            <span>Cancel</span>
-          </button>
-        </div>
-
-        <button type="button" class="sb sb-salir" [disabled]="editando()" (click)="cerrarVentana()">
-          <span class="ico-salir">🚪</span>
-          <span>Salir</span>
-        </button>
-      </aside>
-    </div>
-  </div>
-
-  <!-- Diálogo de Búsqueda (ÚNICO, al final y fuera del form) -->
-  @if (dialogoBuscar()) {
-  <div class="modal" style="position: fixed; inset: 0; z-index: 9999; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center;">
-
-    <!-- 👇 Agrega appDraggable=".search-title" al modal-box -->
-    <div class="modal-box" appDraggable=".search-title" style="width: 800px; max-height: 90vh; overflow-y: auto; background: #f0f0f0; border: 1px solid #5b7a99; box-shadow: 3px 3px 10px rgba(0,0,0,0.4);">
-
-      <!-- 👇 La barra de título debe tener la clase "search-title" -->
-      <div class="modal-title search-title" style="background: #000; color: #fff; padding: 3px 8px; font-weight: bold; display: flex; justify-content: space-between; cursor: move;">
-        <span>SELECCIÓN DE CRITERIO DE BÚSQUEDA</span>
-        <button type="button" (click)="cerrarBuscar()" style="background: transparent; border: none; color: white; cursor: pointer;">✖</button>
       </div>
+    </div>
+    }
 
-      <div style="padding: 10px;">
-        <!-- Filtros -->
-        <div style="display: flex; gap: 5px; background-color: #1e4b86; color: white; padding: 5px; font-size: 11px;">
-          <span style="flex: 1;">Grupo Contable</span>
-          <span style="flex: 1;">Auxiliar</span>
-          <span style="flex: 1;">Oficina</span>
-          <span style="flex: 1;">Responsable</span>
-          <span style="flex: 1;">Código</span>
-          <span style="flex: 1;">Costo</span>
-          <span style="flex: 1;">Estado Registro</span>
+    @if (dialogoDuplicar()) {
+    <div class="modal">
+      <div class="msgbox">
+        <div class="msg-title"><span>DUPLICACION</span></div>
+        <div class="dup-body">
+          <label>Nuevo Codigo:</label>
+          <input class="dlg-inp" [(ngModel)]="nuevoCodigo" (keyup.enter)="aceptarDuplicar()">
         </div>
+        <div class="msg-btns">
+          <button type="button" (click)="aceptarDuplicar()">Aceptar</button>
+          <button type="button" (click)="dialogoDuplicar.set(false)">Cancelar</button>
+        </div>
+      </div>
+    </div>
+    }
 
-        <!-- Inputs de filtro -->
-        <div style="display: flex; gap: 5px; padding: 5px;">
-          <!-- Inputs de filtro -->
-          <div style="display: flex; gap: 5px; padding: 5px;">
-            <select class="inp" style="flex: 1;" [(ngModel)]="filtroGrupo">
-              <option [ngValue]="null">Todos</option>
-              @for (g of grupos(); track g.id) {
-              <option [ngValue]="g.id">{{ g.descripcion }}</option>
-              }
+    @if (dialogoTransfer()) {
+    <div class="modal">
+      <div class="msgbox dlg-ancho">
+        <div class="msg-title"><span>TRANSFERENCIA</span></div>
+        <div class="tr-body">
+          <label>Oficina Actual</label><span class="ro">{{ nombreOficina(form.getRawValue().oficinaId) }}</span>
+          <label>Responsable Actual</label><span class="ro">{{ nombreResp(form.getRawValue().oficinaId, form.getRawValue().responsableId) }}</span>
+          <label>Nueva Oficina</label>
+          <select class="dlg-inp" [ngModel]="trOficina()" (ngModelChange)="trOficina.set($event); trResp.set(null)">
+            <option [ngValue]="null"></option>
+            @for (o of oficinas(); track o.id) { <option [ngValue]="o.id">{{ o.descripcion }}</option> }
+          </select>
+          <label>Nuevo Responsable</label>
+          <select class="dlg-inp" [ngModel]="trResp()" (ngModelChange)="trResp.set($event)">
+            <option [ngValue]="null"></option>
+            @for (r of trResponsables(); track r.id) { <option [ngValue]="r.id">{{ r.nombre }}</option> }
+          </select>
+        </div>
+        <div class="msg-btns">
+          <button type="button" (click)="aceptarTransferir()">Aceptar</button>
+          <button type="button" (click)="dialogoTransfer.set(false)">Cancelar</button>
+        </div>
+      </div>
+    </div>
+    }
+
+    @if (dialogoBuscar()) {
+    <div class="modal">
+      <div class="msgbox dlg-buscar">
+        <div class="msg-title"><span>seleccion de criterio</span></div>
+        <div class="crit">
+          <label>Código <input class="dlg-inp" [(ngModel)]="filtro.codigo" (keyup.enter)="ejecutarBusqueda()"></label>
+          <label>Grupo contable
+            <select class="dlg-inp" [(ngModel)]="filtro.grupoId">
+              <option value="">Todos</option>
+              @for (g of grupos(); track g.id) { <option [value]="g.id">{{ g.descripcion }}</option> }
             </select>
-
-            <select class="inp" style="flex: 1;" [(ngModel)]="filtroAuxiliar">
-              <option [ngValue]="null">Todos</option>
-              @for (a of auxiliares(); track a.id) {
-              <option [ngValue]="a.id">{{ a.descripcion }}</option>
-              }
+          </label>
+          <label>Oficina
+            <select class="dlg-inp" [(ngModel)]="filtro.oficinaId">
+              <option value="">Todas</option>
+              @for (o of oficinasTodas(); track o.id) { <option [value]="o.id">{{ o.descripcion }}</option> }
             </select>
-
-            <select class="inp" style="flex: 1;" [(ngModel)]="filtroOficina">
-              <option [ngValue]="null">Todos</option>
-              @for (o of oficinas(); track o.id) {
-              <option [ngValue]="o.id">{{ o.nombre || o.descripcion }}</option>
-              }
-            </select>
-
-            <select class="inp" style="flex: 1;" [(ngModel)]="filtroResponsable">
-              <option [ngValue]="null">Todos</option>
-              @for (r of responsables(); track r.id) {
-              <option [ngValue]="r.id">{{ r.nombre }}</option>
-              }
-            </select>
-
-            <input class="inp" style="flex: 1;" [(ngModel)]="filtroCodigo" placeholder="Código">
-            <input class="inp" style="flex: 1;" [(ngModel)]="filtroCosto" placeholder="Costo">
-
-            <select class="inp" style="flex: 1;" [(ngModel)]="filtroEstado">
+          </label>
+          <label>Estado registro
+            <select class="dlg-inp" [(ngModel)]="filtro.estadoRegistro">
               <option value="">Todos</option>
               <option value="ELABORADO">ELABORADO</option>
               <option value="APROBADO">APROBADO</option>
             </select>
-          </div>
+          </label>
         </div>
-
-        <!-- Botones Limpiar / Buscar -->
-        <div style="display: flex; justify-content: flex-end; gap: 5px; margin-top: 5px;">
-          <button type="button" class="btn-hoy" (click)="limpiarFiltro()">Limpiar</button>
-          <button type="button" class="btn-hoy" (click)="ejecutarBusqueda()">Buscar</button>
+        <div class="msg-btns">
+          <button type="button" (click)="limpiarBusqueda()">Limpiar</button>
+          <button type="button" (click)="ejecutarBusqueda()">Buscar</button>
         </div>
-
-        <!-- Tabla de resultados -->
-        <div style="margin-top: 10px; border: 1px solid #999; height: 200px; overflow-y: auto; background-color: white;">
-          <table class="classic-grid" style="width: 100%; font-size: 11px;">
-            <thead>
-            <tr>
-              <th>UNIDAD</th>
-              <th>CÓDIGO</th>
-              <th>CODCONT</th>
-              <th>AUXILIAR</th>
-              <th>VIDA ÚTIL</th>
-              <th>OFICINA</th>
-              <th>RESPONSABLE</th>
-            </tr>
-            </thead>
+        <div class="res">
+          <table>
+            <thead><tr><th>Código</th><th>Grupo</th><th>Oficina</th><th>Descripción</th><th>Estado</th></tr></thead>
             <tbody>
-            @for (res of resultadosBusqueda; track $index) {
-            <tr>
-              <td>{{ res.unidad }}</td>
-              <td>{{ res.codigo }}</td>
-              <td>{{ res.codcont }}</td>
-              <td>{{ res.auxiliar }}</td>
-              <td>{{ res.vidaUtil }}</td>
-              <td>{{ res.oficina }}</td>
-              <td>{{ res.responsable }}</td>
+            @for (r of resultados(); track r.id) {
+            <tr [class.sel]="r.id === elegido()" (click)="elegido.set(r.id)" (dblclick)="elegido.set(r.id); aceptarBusqueda()">
+              <td>{{ r.codigo }}</td><td>{{ nombreGrupo(r.grupoId) }}</td>
+              <td>{{ nombreOficina(r.oficinaId) }}</td><td>{{ r.descripcion }}</td><td>{{ r.estado }}</td>
             </tr>
             }
             </tbody>
           </table>
         </div>
-
-        <!-- Botones finales -->
-        <div style="display: flex; justify-content: flex-end; gap: 5px; margin-top: 10px;">
-          <button type="button" class="btn-hoy" (click)="cerrarBuscar()">Aceptar</button>
-          <button type="button" class="btn-hoy" (click)="cerrarBuscar()">Salir</button>
+        <div class="msg-btns">
+          <button type="button" [disabled]="elegido() == null" (click)="aceptarBusqueda()">Aceptar</button>
+          <button type="button" (click)="dialogoBuscar.set(false)">Salir</button>
         </div>
       </div>
     </div>
+    }
+
   </div>
-  }
 </div>
