@@ -74,20 +74,29 @@ interface FormVal {
   ufv: string;
 }
 // ───────── Datos base: se usan cuando el servidor no devuelve datos válidos ─────────
-const GRUPOS_BASE: { id: number; nombre: string; vida: number; aux: string[] }[] = [
-  { id: 1, nombre: 'EDIFICACIONES', vida: 40, aux: ['EDIFICIO (S)', 'VIVIENDA', 'GALPON', 'DEPOSITO'] },
-  { id: 2, nombre: 'MUEBLES Y ENSERES DE OFICINA', vida: 10, aux: [
-      'ACONDICIONADOR DE AIRE', 'ALACENA', 'ALFOMBRA O TAPIZ', 'ARCHIVADOR', 'ARMARIO', 'ASPIRADORA', 'ATRIL',
-      'BALANZA', 'BANCO', 'ESCRITORIO', 'ESTANTE', 'FOTOCOPIADORAS', 'MESA', 'SILLA', 'SILLON (ES)'] },
-  { id: 3, nombre: 'MAQUINARIA EN GENERAL', vida: 8, aux: ['GENERADOR', 'COMPRESORA', 'MOTOR', 'SOLDADORA'] },
-  { id: 4, nombre: 'EQUIPO MEDICO Y DE LABORATORIO', vida: 8, aux: ['AUTOCLAVE', 'CAMILLA', 'ESTETOSCOPIO', 'MICROSCOPIO'] },
-  { id: 5, nombre: 'EQUIPO DE COMUNICACIONES', vida: 8, aux: ['CENTRAL TELEFONICA', 'FAX', 'RADIO', 'TELEFONO'] },
-  { id: 6, nombre: 'EQUIPO EDUCACIONAL Y RECREATIVO', vida: 8, aux: ['PARLANTE', 'PIZARRA', 'PROYECTOR', 'TELEVISOR'] },
-  { id: 7, nombre: 'VEHICULOS AUTOMOTORES', vida: 5, aux: ['AUTOMOVIL', 'CAMIONETA', 'CAMION', 'MOTOCICLETA'] },
-  { id: 8, nombre: 'HERRAMIENTAS EN GENERAL', vida: 4, aux: ['AMOLADORA', 'JUEGO DE LLAVES', 'TALADRO'] },
-  { id: 9, nombre: 'EQUIPOS DE COMPUTACION', vida: 4, aux: ['COMPUTADORA', 'IMPRESORA', 'LAPTOP', 'MONITOR', 'SCANNER', 'SERVIDOR'] },
+const GRUPOS_BASE: { id: number; nombre: string; vida: number }[] = [
+  { id: 1, nombre: 'EDIFICACIONES', vida: 40 },
+  { id: 2, nombre: 'MUEBLES Y ENSERES DE OFICINA', vida: 10 },
+  { id: 3, nombre: 'MAQUINARIA EN GENERAL', vida: 8 },
+  { id: 4, nombre: 'EQUIPO MEDICO Y DE LABORATORIO', vida: 8 },
+  { id: 5, nombre: 'EQUIPO DE COMUNICACIONES', vida: 8 },
+  { id: 6, nombre: 'EQUIPO EDUCACIONAL Y RECREATIVO', vida: 8 },
+  { id: 7, nombre: 'VEHICULOS AUTOMOTORES', vida: 5 },
+  { id: 8, nombre: 'HERRAMIENTAS EN GENERAL', vida: 4 },
+  { id: 9, nombre: 'EQUIPOS DE COMPUTACION', vida: 4 },
 ];
-
+const NOMBRES_AUXILIARES = [
+  'ADRIAN',
+  'MARIA LOPEZ',
+  'CARLOS MAMANI',
+  'ANA FLORES',
+  'JORGE QUISPE',
+  'LUIS CONDORI',
+  'ROSA VARGAS',
+  'PEDRO CHOQUE',
+  'LUCIA MENDOZA',
+  'DIEGO ROJAS',
+];
 const OFICINAS_BASE: OfCat[] = [
   { id: 1, descripcion: 'DIRECCION GENERAL', activo: true, responsables: [
       { id: 9001, nombre: 'MARIA LOPEZ', cargo: 'DIRECTORA GENERAL', activo: true },
@@ -419,13 +428,6 @@ export class ActivosFijosComponent {
     };
   }
 
-  private sinTildes(s: string) {
-    return s
-      .toUpperCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '');
-  }
-
   private catalogoValido(l: { id: any; descripcion: string }[]) {
     return (
       l.length > 0 &&
@@ -441,20 +443,13 @@ export class ActivosFijosComponent {
       vidaUtil: g.vida,
       deprecia: true,
       actualiza: true,
-      auxiliares: g.aux.map((a, i) => ({ id: g.id * 100 + i + 1, descripcion: a })),
+      auxiliares: [],
     }));
   }
 
-  private auxBase(nombre: string): Opcion[] {
-    const n = this.sinTildes(nombre);
-    if (!n) return [];
-    const b = GRUPOS_BASE.find((x) => {
-      const m = this.sinTildes(x.nombre);
-      return n.includes(m) || m.includes(n);
-    });
-    return b ? b.aux.map((a, i) => ({ id: b.id * 100 + i + 1, descripcion: a })) : [];
+  private auxPersonas(grupoId: number): Opcion[] {
+    return NOMBRES_AUXILIARES.map((n, i) => ({ id: grupoId * 100 + i + 1, descripcion: n }));
   }
-
   private cargarCatalogos() {
     // Primero los datos base (los combos nunca quedan vacíos); luego, si el servidor trae datos válidos, los reemplazan
     this.grupos.set(this.gruposBase());
@@ -503,7 +498,7 @@ export class ActivosFijosComponent {
       return;
     }
 
-    // Grupo del servidor sin auxiliares incluidos: se piden; si no llegan, se usan los base
+    const respaldo = () => this.auxPersonas(grupoId);
     this.http
       .get<any>(`${URL_GRUPOS}/${grupoId}/auxiliares`)
       .pipe(
@@ -516,12 +511,11 @@ export class ActivosFijosComponent {
           const l = this.lista(r)
             .map((a) => this.normAux(a))
             .filter((a) => a.id != null && a.descripcion);
-          this.auxiliares.set(l.length ? l : this.auxBase(g.descripcion));
+          this.auxiliares.set(l.length ? l : respaldo());
         },
-        error: () => this.auxiliares.set(this.auxBase(g.descripcion)),
+        error: () => this.auxiliares.set(respaldo()),
       });
   }
-
   // Al elegir grupo: solo trae vida útil y los checks. El % se calcula al guardar (como el original).
   onGrupoChange() {
     const id = this.form.getRawValue().grupoId;
