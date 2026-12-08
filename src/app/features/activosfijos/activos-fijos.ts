@@ -2,9 +2,8 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { debounceTime, merge } from 'rxjs';
 import { DraggableDirective } from '../../shared/draggable.directive'; // ← copia import y nombre EXACTOS de grupos.ts
-
+import { catchError, debounceTime, map, merge, of } from 'rxjs';
 const API = 'https://final-tq59.onrender.com/api';
 const URL_ACTIVOS = `${API}/activos-fijos`;
 const URL_UFV = `${API}/ufv`;
@@ -324,17 +323,64 @@ export class ActivosFijosComponent {
     return !(e === false || String(e).toUpperCase() === 'INACTIVO');
   }
 
+  // Vida útil por nombre de grupo (manual, D.S. 24051) por si el servidor no la envía
+  private readonly vidaPorNombre: Record<string, number> = {
+    EDIFICACIONES: 40,
+    'MUEBLES Y ENSERES': 10,
+    MAQUINARIA: 8,
+    'EQUIPO MEDICO': 8,
+    'EQUIPO DE COMUNICACION': 8,
+    'EQUIPO EDUCACIONAL': 8,
+    'EQUIPO DE COMPUTACION': 4,
+    'EQUIPOS DE COMPUTACION': 4,
+  };
+
+  // Texto visible de un grupo o auxiliar, aunque el campo se llame distinto
+  private textoDe(o: any): string {
+    for (const k of [
+      'nombre',
+      'descripcion',
+      'denominacion',
+      'nombreAuxiliar',
+      'auxiliar',
+      'detalle',
+      'titulo',
+    ]) {
+      const v = o?.[k];
+      if (typeof v === 'string' && v.trim()) return v;
+    }
+    const otro = Object.entries(o ?? {}).find(
+      ([k, v]) => typeof v === 'string' && !/codigo|^id$/i.test(k) && (v as string).trim(),
+    );
+    return otro ? String(otro[1]) : String(o?.codigo ?? o?.id ?? '');
+  }
+
+  private vidaDe(g: any, nombre: string): number {
+    for (const k of Object.keys(g ?? {}).filter((x) => /vida|anio|año|duracion/i.test(x))) {
+      const n = Number(g[k]);
+      if (n > 0) return n;
+    }
+    const limpio = nombre
+      .toUpperCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+    const hit = Object.entries(this.vidaPorNombre).find(([k]) => limpio.includes(k));
+    return hit ? hit[1] : 0;
+  }
+
+  private normAux(a: any): Opcion {
+    return { id: a?.id ?? a?.codigo ?? a?.auxiliar, descripcion: this.textoDe(a) };
+  }
+
   private normGrupo(g: any): GrupoCat {
+    const descripcion = this.textoDe(g);
     return {
-      id: g.id,
-      descripcion: g.nombre ?? g.descripcion ?? g.denominacion ?? '',
-      vidaUtil: Number(g.vidaUtil ?? g.vida_util ?? g.vida ?? 0),
+      id: g.id ?? g.grupo,
+      descripcion,
+      vidaUtil: this.vidaDe(g, descripcion),
       deprecia: g.deprecia ?? g.depreciar ?? true,
       actualiza: g.actualiza ?? g.actualizar ?? true,
-      auxiliares: this.lista(g.auxiliares).map((a: any) => ({
-        id: a.id,
-        descripcion: a.nombre ?? a.descripcion ?? '',
-      })),
+      auxiliares: this.lista(g.auxiliares).map((a) => this.normAux(a)),
     };
   }
 
@@ -354,7 +400,10 @@ export class ActivosFijosComponent {
 
   private cargarCatalogos() {
     this.http.get<any>(URL_GRUPOS).subscribe({
-      next: (r) => this.grupos.set(this.lista(r).map((g) => this.normGrupo(g))),
+      next: (r) => {
+        this.grupos.set(this.lista(r).map((g) => this.normGrupo(g)));
+        if (this.idx() >= 0) this.cargarAuxiliares(this.form.getRawValue().grupoId);
+      },
       error: (e) => this.error(e, 'No se pudieron cargar los grupos contables'),
     });
     this.http.get<any>(URL_OFICINAS).subscribe({
@@ -373,16 +422,28 @@ export class ActivosFijosComponent {
       this.auxiliares.set(g.auxiliares);
       return;
     }
-    this.http.get<any>(`${URL_GRUPOS}/${grupoId}/auxiliares`).subscribe({
-      next: (r) =>
-        this.auxiliares.set(
-          this.lista(r).map((a: any) => ({
-            id: a.id,
-            descripcion: a.nombre ?? a.descripcion ?? '',
-          })),
+
+    // 1) /grupos-contables/{id}/auxiliares   2) si no existe: /grupos-contables/{id} (con auxiliares dentro)
+    this.http
+      .get<any>(`${URL_GRUPOS}/${grupoId}/auxiliares`)
+      .pipe(
+        catchError(() =>
+          this.http.get<any>(`${URL_GRUPOS}/${grupoId}`).pipe(map((d) => d?.auxiliares ?? [])),
         ),
-      error: () => this.auxiliares.set([]),
-    });
+      )
+      .subscribe({
+        next: (r) => {
+          const l = this.lista(r).map((a) => this.normAux(a));
+          this.auxiliares.set(l);
+          if (!l.length && this.editando()) {
+            this.msg('info', 'Este grupo no tiene auxiliares. Créelos en «Grupos y Auxiliares».');
+          }
+        },
+        error: (e) => {
+          this.auxiliares.set([]);
+          this.error(e, 'No se pudieron cargar los auxiliares');
+        },
+      });
   }
 
   // Al elegir grupo: solo trae vida útil y los checks. El % se calcula al guardar (como el original).

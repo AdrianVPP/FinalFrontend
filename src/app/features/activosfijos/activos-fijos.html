@@ -122,7 +122,7 @@
       <input class="p i c" style="--x:469px;--y:609px;--w:50px;--h:20px" formControlName="calcAnio">
       <span class="p l b" style="--x:542px;--y:610px">UFV:</span>
       <input class="p i c" style="--x:599px;--y:609px;--w:78px;--h:20px" formControlName="ufv">
-      <button type="button" class="p btn-hoy" style="--x:732px;--y:608px;--w:145px;--h:22px" (click)="hoy()">Hoy</button>
+      <button type="button" class="p btn-hoy" style="--x:732px;--y:608px;--w:145px;--h:22px" [disabled]="editando()" (click)="hoy()">Hoy</button>
 
       <!-- Navegación -->
       <div class="box" style="--x:5px;--y:648px;--w:895px;--h:52px"></div>
