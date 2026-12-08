@@ -22,10 +22,10 @@
 .vsep { position: absolute; left: var(--x); top: var(--y); height: var(--h); border-left: 1px solid #1f5a9a; }
 
 .i {
-  box-sizing: border-box; background: #cfe6ff; border: 1px solid #8db4dc; padding: 0 4px;
+  box-sizing: border-box; background: #fff; border: 1px solid #8db4dc; padding: 0 4px;
   font: 12px Tahoma, Arial, sans-serif; color: #000; user-select: text;
   &.c { text-align: center; } &.r { text-align: right; }
-  &:disabled { color: #000; }
+  &:disabled, &[readonly] { background: #cfe6ff; color: #000; }   // bloqueado = azul
 }
 textarea.i { resize: none; padding: 2px 4px; }
 select.i {
@@ -38,8 +38,9 @@ select.i {
 .inc-esp { color: #0b5fa5; font-weight: bold; font-size: 13px; }
 .aviso-rojo { color: #e00; font-weight: bold; font-size: 11px; }
 .gris { box-sizing: border-box; background: #bfc6cc; border: 1px solid #9aa; text-align: center; line-height: 18px; font-size: 11px; color: #000; }
-.btn-hoy { background: linear-gradient(#8ec1ee, #3f86c9); color: #fff; border: 1px solid #2b6aa8; cursor: pointer; }
-.nav { padding: 0; background: #0b3d6e; color: #fff; border: 1px solid #000; font-size: 12px; cursor: pointer;
+.btn-hoy { background: linear-gradient(#8ec1ee, #3f86c9); color: #fff; border: 1px solid #2b6aa8; cursor: pointer;
+  &:disabled { background: #9aa9b8; color: #e6e6e6; border-color: #8a97a4; cursor: not-allowed; } }
+  .nav { padding: 0; background: #0b3d6e; color: #fff; border: 1px solid #000; font-size: 12px; cursor: pointer;
   &:disabled { background: #a3a8ad; color: #d8d8d8; border-color: #999; cursor: not-allowed; } }
 .aprobar { background: #f2f2f2; color: #333; border: 1px solid #ccc; font-weight: bold; font-size: 13px; cursor: pointer;
   &:disabled { color: #999; cursor: not-allowed; } }

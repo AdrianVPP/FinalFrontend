@@ -59,16 +59,16 @@ interface FormVal {
   idBien: string;
   orgFinanciador: string;
   nroConvenio: string;
-  costoInicial: number;
-  depAcuInicial: number;
-  factorActual: number;
-  valorActual: number;
-  vidaAnios: number;
-  vidaDias: number;
-  porcDep: number;
-  depGestion: number;
-  depAcumulada: number;
-  valorNeto: number;
+  costoInicial: string;
+  depAcuInicial: string;
+  factorActual: string;
+  valorActual: string;
+  vidaAnios: string;
+  vidaDias: string;
+  porcDep: string;
+  depGestion: string;
+  depAcumulada: string;
+  valorNeto: string;
   calcDia: string;
   calcMes: string;
   calcAnio: string;
@@ -110,15 +110,26 @@ export class ActivosFijosComponent {
     { codigo: '116', nombre: 'T.G.N. - Fondo de Compensación Departamental' },
   ];
 
-  private readonly calculados = [
+  // Campos azules del sistema original: nunca se editan
+  private readonly bloqueados = [
+    'id',
+    'indiceUfv',
+    'cargo',
+    'depreciar',
+    'actualizar',
+    'depAcuInicial',
+    'factorActual',
     'valorActual',
+    'vidaAnios',
+    'vidaDias',
+    'porcDep',
     'depGestion',
     'depAcumulada',
     'valorNeto',
-    'cargo',
-    'vidaDias',
-    'factorActual',
   ];
+  // Bloque "Calculados A": solo se usa en consulta
+  private readonly bloqueCalc = ['calcDia', 'calcMes', 'calcAnio', 'ufv'];
+  // En un activo APROBADO solo se modifican estos
   private readonly literales = [
     'descripcion',
     'estadoActivo',
@@ -131,6 +142,9 @@ export class ActivosFijosComponent {
   // ───────── Formulario ─────────
   private p2(n: number | string) {
     return String(n).padStart(2, '0');
+  }
+  private num(x: unknown) {
+    return Number(String(x ?? '').replace(',', '.')) || 0;
   }
 
   private fechaHoy() {
@@ -164,16 +178,16 @@ export class ActivosFijosComponent {
       idBien: '',
       orgFinanciador: '',
       nroConvenio: '',
-      costoInicial: 0,
-      depAcuInicial: 0,
-      factorActual: 1,
-      valorActual: 0,
-      vidaAnios: 0,
-      vidaDias: 0,
-      porcDep: 0,
-      depGestion: 0,
-      depAcumulada: 0,
-      valorNeto: 0,
+      costoInicial: '0.00',
+      depAcuInicial: '0.00',
+      factorActual: '1.000000',
+      valorActual: '',
+      vidaAnios: '0.00',
+      vidaDias: '0',
+      porcDep: '0.00',
+      depGestion: '0.00',
+      depAcumulada: '',
+      valorNeto: '',
       ...this.fechaHoy(),
       ufv: '0.00000',
     };
@@ -239,7 +253,10 @@ export class ActivosFijosComponent {
   esUltimo = computed(() => this.idx() >= this.registros().length - 1);
 
   constructor() {
-    this.form.valueChanges.subscribe(() => this.calcular());
+    // El original solo recalcula en consulta (cambiar "Calculados A"); al editar, calcula al Guardar.
+    this.form.valueChanges.subscribe(() => {
+      if (this.modo() === 'consulta') this.calcular();
+    });
     const c = this.form.controls;
     merge(c.dia.valueChanges, c.mes.valueChanges, c.anio.valueChanges)
       .pipe(debounceTime(400))
@@ -278,21 +295,21 @@ export class ActivosFijosComponent {
     console.error(e);
   }
 
-  // ───────── Habilitar campos según modo y estado ─────────
+  // ───────── Qué campos se pueden editar (blanco) y cuáles no (azul) ─────────
   private aplicarModo() {
     const ctrls = this.form.controls as Record<string, any>;
+    const nuevo = this.modo() === 'nuevo';
     const modificar = this.modo() === 'modificar';
     const aprobado = this.estadoReg() === 'APROBADO';
     for (const k of Object.keys(ctrls)) {
       let ed = this.editando();
-      if (this.calculados.includes(k) || k === 'id') ed = false;
+      if (this.bloqueados.includes(k)) ed = false;
       if (modificar) {
         if (k === 'codigo') ed = false;
         if (aprobado && !this.literales.includes(k)) ed = false;
       }
-      if (k === 'indiceUfv') ed = ed && this.ufvManual();
-      if (k === 'ufv') ed = this.ufvManual();
-      if (k.startsWith('calc')) ed = true;
+      if (this.bloqueCalc.includes(k)) ed = !this.editando(); // solo en consulta
+      if (k === 'indiceUfv') ed = this.ufvManual() && (nuevo || (modificar && !aprobado)); // solo si no hay servicio UFV
       ed ? ctrls[k].enable({ emitEvent: false }) : ctrls[k].disable({ emitEvent: false });
     }
   }
@@ -368,17 +385,20 @@ export class ActivosFijosComponent {
     });
   }
 
+  // Al elegir grupo: solo trae vida útil y los checks. El % se calcula al guardar (como el original).
   onGrupoChange() {
     const id = this.form.getRawValue().grupoId;
     const g = this.grupos().find((x) => x.id === id);
     if (g) {
-      this.form.patchValue({
-        auxiliarId: null,
-        vidaAnios: g.vidaUtil,
-        porcDep: g.vidaUtil > 0 ? +(100 / g.vidaUtil).toFixed(2) : 0,
-        depreciar: g.deprecia,
-        actualizar: g.actualiza,
-      });
+      this.form.patchValue(
+        {
+          auxiliarId: null,
+          vidaAnios: g.vidaUtil.toFixed(1),
+          depreciar: g.deprecia,
+          actualizar: g.actualiza,
+        },
+        { emitEvent: false },
+      );
     }
     this.cargarAuxiliares(id);
   }
@@ -390,7 +410,10 @@ export class ActivosFijosComponent {
 
   onResponsableChange() {
     const id = this.form.getRawValue().responsableId;
-    this.form.patchValue({ cargo: this.responsables().find((r) => r.id === id)?.cargo ?? '' });
+    this.form.patchValue(
+      { cargo: this.responsables().find((r) => r.id === id)?.cargo ?? '' },
+      { emitEvent: false },
+    );
   }
 
   nombreGrupo(id: any) {
@@ -409,6 +432,7 @@ export class ActivosFijosComponent {
 
   // ───────── UFV ─────────
   hoy() {
+    if (this.editando()) return;
     this.form.patchValue(this.fechaHoy(), { emitEvent: false });
     this.cargarUfv('calc');
     this.calcular();
@@ -427,7 +451,7 @@ export class ActivosFijosComponent {
           tipo === 'inc' ? { indiceUfv: val.toFixed(5) } : { ufv: val.toFixed(5) },
           { emitEvent: false },
         );
-        this.calcular();
+        if (this.modo() === 'consulta') this.calcular();
       },
       error: () => {
         if (!this.ufvManual()) {
@@ -452,6 +476,23 @@ export class ActivosFijosComponent {
     );
   }
 
+  /** Estado "recién creado, sin guardar": así lo muestra el original (factor 0.000000, valores en blanco). */
+  private sinCalcular() {
+    this.form.patchValue(
+      {
+        factorActual: '0.000000',
+        valorActual: '',
+        vidaDias: '0',
+        porcDep: '0.00',
+        depGestion: '0.00',
+        depAcumulada: '',
+        valorNeto: '',
+      },
+      { emitEvent: false },
+    );
+    this.agotado.set(false);
+  }
+
   calcular() {
     const v = this.form.getRawValue();
     if (!(Number(v.dia) > 0 && Number(v.mes) > 0 && Number(v.anio) > 1900)) return;
@@ -459,11 +500,11 @@ export class ActivosFijosComponent {
     const cal = new Date(Number(v.calcAnio), Number(v.calcMes) - 1, Number(v.calcDia));
     if (isNaN(inc.getTime()) || isNaN(cal.getTime()) || cal < inc) return;
 
-    const costo = Number(v.costoInicial) || 0;
-    const vida = Number(v.vidaAnios) || 0;
-    const tasa = (Number(v.porcDep) || 0) / 100;
-    const ufvI = Number(v.indiceUfv) || 0;
-    const ufvC = Number(v.ufv) || 0;
+    const costo = this.num(v.costoInicial);
+    const vida = this.num(v.vidaAnios);
+    const tasa = this.num(v.porcDep) / 100;
+    const ufvI = this.num(v.indiceUfv);
+    const ufvC = this.num(v.ufv);
 
     const factor = v.actualizar && ufvI > 0 && ufvC > 0 ? +(ufvC / ufvI).toFixed(6) : 1;
     const valorActual = this.r2(costo * factor);
@@ -474,7 +515,7 @@ export class ActivosFijosComponent {
     const diasGest = this.dias(inc > iniGestion ? inc : iniGestion, cal);
 
     let depGest = 0;
-    let depAcum = Number(v.depAcuInicial) || 0;
+    let depAcum = this.num(v.depAcuInicial);
     if (v.depreciar && vida > 0) {
       depGest = this.r2((valorActual * tasa * Math.min(diasGest, diasVida)) / 365);
       depAcum += this.r2((valorActual * tasa * Math.min(diasTot, diasVida)) / 365);
@@ -484,12 +525,12 @@ export class ActivosFijosComponent {
 
     this.form.patchValue(
       {
-        factorActual: factor,
-        valorActual,
-        depGestion: depGest,
-        depAcumulada: this.r2(depAcum),
-        valorNeto: this.r2(valorActual - depAcum),
-        vidaDias: diasTot,
+        factorActual: factor.toFixed(6),
+        valorActual: valorActual.toFixed(2),
+        depGestion: depGest.toFixed(2),
+        depAcumulada: depAcum > 0 ? this.r2(depAcum).toFixed(2) : '', // el original la deja vacía si es 0
+        valorNeto: this.r2(valorActual - depAcum).toFixed(2),
+        vidaDias: String(diasTot),
       },
       { emitEvent: false },
     );
@@ -497,12 +538,13 @@ export class ActivosFijosComponent {
 
   // ───────── Conversión formulario ⇄ API ─────────
   private aApi(v: FormVal) {
+    const vida = this.num(v.vidaAnios);
     return {
       id: v.id,
       codigo: v.codigo.trim(),
       codigoAdi: v.codigoAdi,
       fechaIncorporacion: `${v.anio}-${this.p2(v.mes)}-${this.p2(v.dia)}`,
-      indiceUfv: Number(v.indiceUfv) || 0,
+      indiceUfv: this.num(v.indiceUfv),
       descripcion: v.descripcion.trim(),
       grupoId: v.grupoId,
       auxiliarId: v.auxiliarId,
@@ -516,10 +558,10 @@ export class ActivosFijosComponent {
       idBien: v.idBien,
       orgFinanciador: v.orgFinanciador,
       nroConvenio: v.nroConvenio,
-      costoInicial: Number(v.costoInicial) || 0,
-      depAcuInicial: Number(v.depAcuInicial) || 0,
-      vidaAnios: Number(v.vidaAnios) || 0,
-      porcDep: Number(v.porcDep) || 0,
+      costoInicial: this.num(v.costoInicial),
+      depAcuInicial: this.num(v.depAcuInicial),
+      vidaAnios: vida,
+      porcDep: vida > 0 ? +(100 / vida).toFixed(2) : 0, // el % se calcula al guardar
       estado: this.estadoReg(),
       incEspecial: this.incEspecial(),
     };
@@ -549,10 +591,10 @@ export class ActivosFijosComponent {
       idBien: a.idBien ?? '',
       orgFinanciador: a.orgFinanciador ?? '',
       nroConvenio: a.nroConvenio ?? '',
-      costoInicial: Number(a.costoInicial ?? 0),
-      depAcuInicial: Number(a.depAcuInicial ?? 0),
-      vidaAnios: Number(a.vidaAnios ?? 0),
-      porcDep: Number(a.porcDep ?? 0),
+      costoInicial: Number(a.costoInicial ?? 0).toFixed(2),
+      depAcuInicial: Number(a.depAcuInicial ?? 0).toFixed(2),
+      vidaAnios: Number(a.vidaAnios ?? 0).toFixed(1),
+      porcDep: Number(a.porcDep ?? 0).toFixed(2),
     };
   }
 
@@ -571,12 +613,14 @@ export class ActivosFijosComponent {
       this.mostrar(i);
       return;
     }
+    const ufv = this.form.getRawValue().ufv;
     this.idx.set(-1);
-    this.form.reset(this.defaults(), { emitEvent: false });
+    this.form.reset({ ...this.defaults(), ufv }, { emitEvent: false });
     this.estadoReg.set('ELABORADO');
     this.incEspecial.set(false);
     this.oficinaSel.set(null);
     this.auxiliares.set([]);
+    this.agotado.set(false);
     this.aplicarModo();
     this.cargarUfv('calc');
   }
@@ -584,15 +628,16 @@ export class ActivosFijosComponent {
   private mostrar(i: number) {
     const r = this.registros()[i];
     if (!r) return;
+    const ufv = this.form.getRawValue().ufv;
     this.idx.set(i);
-    this.form.reset({ ...this.deApi(r), ...this.fechaHoy() }, { emitEvent: false });
+    this.form.reset({ ...this.deApi(r), ...this.fechaHoy(), ufv }, { emitEvent: false });
     this.estadoReg.set(r.estado ?? 'ELABORADO');
     this.incEspecial.set(!!r.incEspecial);
     this.cargarAuxiliares(r.grupoId ?? null);
     this.oficinaSel.set(r.oficinaId ?? null);
     this.aplicarModo();
+    this.calcular(); // al cargar/guardar el registro se calculan los campos azules
     this.cargarUfv('calc');
-    this.calcular();
   }
 
   primero() {
@@ -611,6 +656,7 @@ export class ActivosFijosComponent {
   // ───────── Botones del panel ─────────
   nuevo() {
     const h = this.fechaHoy();
+    const ufv = this.form.getRawValue().ufv;
     this.form.reset(
       {
         ...this.defaults(),
@@ -618,9 +664,11 @@ export class ActivosFijosComponent {
         dia: h.calcDia,
         mes: h.calcMes,
         anio: h.calcAnio,
+        ufv,
       },
       { emitEvent: false },
     );
+    this.sinCalcular();
     this.estadoReg.set('ELABORADO');
     this.incEspecial.set(false);
     this.oficinaSel.set(null);
@@ -629,7 +677,6 @@ export class ActivosFijosComponent {
     this.aplicarModo();
     this.cargarUfv('inc');
     this.cargarUfv('calc');
-    this.calcular();
   }
 
   modificar() {
@@ -656,7 +703,7 @@ export class ActivosFijosComponent {
     if (v.responsableId == null) return 'Debe seleccionar un responsable';
     if (!v.estadoActivo) return 'Debe seleccionar el estado del activo';
     if (!v.orgFinanciador) return 'Debe seleccionar un Organismo Financiador';
-    if (!(Number(v.costoInicial) > 0)) return 'El costo inicial debe ser mayor a 0';
+    if (!(this.num(v.costoInicial) > 0)) return 'El costo inicial debe ser mayor a 0';
     return '';
   }
 
@@ -675,7 +722,7 @@ export class ActivosFijosComponent {
     req.subscribe({
       next: (r) => {
         this.modo.set('consulta');
-        this.recargar(r?.id ?? raw.id ?? undefined);
+        this.recargar(r?.id ?? raw.id ?? undefined); // al recargar se calculan los campos y se habilita la navegación
         this.msg(
           'info',
           nuevo
@@ -702,6 +749,7 @@ export class ActivosFijosComponent {
     }
     this.dialogoDuplicar.set(false);
     this.form.patchValue({ id: null, codigo: cod }, { emitEvent: false });
+    this.sinCalcular();
     this.estadoReg.set('ELABORADO');
     this.incEspecial.set(false);
     this.modo.set('nuevo');
