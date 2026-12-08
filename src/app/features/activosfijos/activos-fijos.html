@@ -36,7 +36,7 @@
       <span class="p l" style="--x:15px;--y:244px">AUXILIAR:</span>
       <select class="p i" style="--x:128px;--y:241px;--w:430px;--h:22px" formControlName="auxiliarId">
         <option [ngValue]="null"></option>
-        @for (a of auxiliares(); track a.id) { <option [ngValue]="a.id">{{ a.descripcion }}</option> }
+        @for (a of auxiliares(); track $index) { <option [ngValue]="a.id">{{ a.descripcion }}</option> }
       </select>
 
       <span class="p l" style="--x:15px;--y:275px">OFICINA:</span>
@@ -228,8 +228,7 @@
           <label>Grupo contable
             <select class="dlg-inp" [(ngModel)]="filtro.grupoId">
               <option value="">Todos</option>
-              @for (g of grupos(); track g.id) { <option [value]="g.id">{{ g.descripcion }}</option> }
-            </select>
+              @for (g of grupos(); track $index) { <option [ngValue]="g.id">{{ g.descripcion }}</option> }            </select>
           </label>
           <label>Oficina
             <select class="dlg-inp" [(ngModel)]="filtro.oficinaId">

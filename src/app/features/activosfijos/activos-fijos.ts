@@ -407,11 +407,34 @@ export class ActivosFijosComponent {
       error: (e) => this.error(e, 'No se pudieron cargar los grupos contables'),
     });
     this.http.get<any>(URL_OFICINAS).subscribe({
-      next: (r) => this.oficinasCat.set(this.lista(r).map((o) => this.normOf(o))),
-      error: (e) => this.error(e, 'No se pudieron cargar las oficinas'),
+      next: (r) => {
+        console.log(
+          'GRUPOS ->',
+          this.lista(r).length,
+          'elementos. Primero:',
+          JSON.stringify(this.lista(r)[0]),
+        );
+        this.grupos.set(this.lista(r).map((g) => this.normGrupo(g)));
+        if (this.idx() >= 0) this.cargarAuxiliares(this.form.getRawValue().grupoId);
+      },
     });
   }
-
+  private idDe(o: any): any {
+    for (const k of [
+      'id',
+      'idGrupo',
+      'grupo',
+      'grupoId',
+      'codigo',
+      'idAuxiliar',
+      'auxiliar',
+      'auxiliarId',
+    ]) {
+      const v = o?.[k];
+      if (v !== undefined && v !== null && v !== '' && typeof v !== 'object') return v;
+    }
+    return null;
+  }
   private cargarAuxiliares(grupoId: number | null) {
     const g = this.grupos().find((x) => x.id === grupoId);
     if (grupoId == null || !g) {
