@@ -121,7 +121,16 @@ export class ActivosFijosComponent {
   private http = inject(HttpClient);
   private router = inject(Router);
   private logGrupo = false; // ← agrégala aquí
-
+  private cargarAuxiliares(grupoId: number | null) {
+    if (grupoId == null) {
+      this.auxiliares.set([]);
+      return;
+    }
+    this.auxDeGrupo(grupoId, (l) => this.auxiliares.set(l));
+  }
+  nombreOficina(id: any) {
+    return this.oficinasCat().find((o) => o.id === id)?.descripcion ?? '';
+  }
   readonly meses = [
     'ENERO',
     'FEBRERO',
@@ -161,11 +170,13 @@ export class ActivosFijosComponent {
     'depGestion',
     'depAcumulada',
     'valorNeto',
+    'ufv',
   ];
   // Bloque "Calculados A": solo se usa en consulta
-  private readonly bloqueCalc = ['calcDia', 'calcMes', 'calcAnio', 'ufv'];
+  private readonly bloqueCalc = ['calcDia', 'calcMes', 'calcAnio'];
   // En un activo APROBADO solo se modifican estos
   private readonly literales = [
+    'ufv',
     'descripcion',
     'estadoActivo',
     'observaciones',
@@ -270,9 +281,31 @@ export class ActivosFijosComponent {
   );
 
   dialogoBuscar = signal(false);
-  filtro = { codigo: '', grupoId: '', oficinaId: '', estadoRegistro: '' };
+  filtro = {
+    grupoId: '',
+    auxiliar: '',
+    oficinaId: '',
+    responsableId: '',
+    codigo: '',
+    costo: '',
+    estadoRegistro: '',
+  };
   resultados = signal<any[]>([]);
   elegido = signal<number | null>(null);
+  auxCache = signal<Record<number, Opcion[]>>({}); // auxiliares por grupo, para mostrar sus nombres en la búsqueda
+
+  respTodos = computed(() => this.oficinasCat().flatMap((o) => o.responsables));
+  codigos = computed(() => this.registros().map((r) => String(r.codigo)));
+  auxNombres = computed(() =>
+    [
+      ...new Set(
+        this.registros()
+          .map((r) => this.nombreAux(r.grupoId, r.auxiliarId))
+          .filter((n) => !!n),
+      ),
+    ].sort(),
+  );
+  rellenoBq = computed(() => Array(Math.max(0, 9 - this.resultados().length)));
 
   hayReg = computed(() => this.idx() >= 0);
   editando = computed(() => this.modo() !== 'consulta');
@@ -344,7 +377,8 @@ export class ActivosFijosComponent {
         if (aprobado && !this.literales.includes(k)) ed = false;
       }
       if (this.bloqueCalc.includes(k)) ed = !this.editando(); // solo en consulta
-      if (k === 'indiceUfv') ed = this.ufvManual() && (nuevo || (modificar && !aprobado)); // solo si no hay servicio UFV
+      if (k === 'indiceUfv') ed = this.ufvManual() && (nuevo || (modificar && !aprobado));
+      if (k === 'ufv') ed = this.ufvManual() && !this.editando(); // UFV bloqueado (azul)// solo si no hay servicio UFV
       ed ? ctrls[k].enable({ emitEvent: false }) : ctrls[k].disable({ emitEvent: false });
     }
   }
@@ -487,18 +521,21 @@ export class ActivosFijosComponent {
       });
   }
 
-  private cargarAuxiliares(grupoId: number | null) {
+  // Auxiliares de un grupo: servidor primero; si no hay, nombres base. Se guardan en caché para la búsqueda.
+  private auxDeGrupo(grupoId: number, alTerminar: (l: Opcion[]) => void) {
     const g = this.grupos().find((x) => x.id === grupoId);
-    if (grupoId == null || !g) {
-      this.auxiliares.set([]);
+    if (!g) {
+      alTerminar([]);
       return;
     }
+    const fin = (l: Opcion[]) => {
+      this.auxCache.update((c) => ({ ...c, [grupoId]: l }));
+      alTerminar(l);
+    };
     if (g.auxiliares.length) {
-      this.auxiliares.set(g.auxiliares);
+      fin(g.auxiliares);
       return;
     }
-
-    const respaldo = () => this.auxPersonas(grupoId);
     this.http
       .get<any>(`${URL_GRUPOS}/${grupoId}/auxiliares`)
       .pipe(
@@ -511,9 +548,9 @@ export class ActivosFijosComponent {
           const l = this.lista(r)
             .map((a) => this.normAux(a))
             .filter((a) => a.id != null && a.descripcion);
-          this.auxiliares.set(l.length ? l : respaldo());
+          fin(l.length ? l : this.auxPersonas(grupoId));
         },
-        error: () => this.auxiliares.set(respaldo()),
+        error: () => fin(this.auxPersonas(grupoId)),
       });
   }
   // Al elegir grupo: solo trae vida útil y los checks. El % se calcula al guardar (como el original).
@@ -533,7 +570,6 @@ export class ActivosFijosComponent {
     }
     this.cargarAuxiliares(id);
   }
-
   onOficinaChange() {
     this.oficinaSel.set(this.form.getRawValue().oficinaId);
     this.form.patchValue({ responsableId: null, cargo: '' }, { emitEvent: false });
@@ -550,9 +586,17 @@ export class ActivosFijosComponent {
   nombreGrupo(id: any) {
     return this.grupos().find((g) => g.id === id)?.descripcion ?? '';
   }
-  nombreOficina(id: any) {
-    return this.oficinasCat().find((o) => o.id === id)?.descripcion ?? '';
+  nombreAux(grupoId: any, id: any): string {
+    const hit = (this.auxCache()[grupoId] ?? []).find((a) => a.id === id)?.descripcion;
+    if (hit) return hit;
+    const n = Number(id);
+    return n >= 100 ? (NOMBRES_AUXILIARES[(n % 100) - 1] ?? '') : '';
   }
+
+  fmt2(n: any) {
+    return Number(n ?? 0).toFixed(2);
+  }
+
   nombreResp(oficinaId: any, id: any) {
     return (
       this.oficinasCat()
@@ -956,27 +1000,54 @@ export class ActivosFijosComponent {
 
   // ───────── Búsqueda ─────────
   abrirBuscar() {
-    this.filtro = { codigo: '', grupoId: '', oficinaId: '', estadoRegistro: '' };
+    this.filtro = {
+      grupoId: '',
+      auxiliar: '',
+      oficinaId: '',
+      responsableId: '',
+      codigo: '',
+      costo: '',
+      estadoRegistro: '',
+    };
     this.resultados.set([...this.registros()]);
-    this.elegido.set(null);
+    this.elegido.set(this.form.getRawValue().id);
     this.dialogoBuscar.set(true);
+    // carga los auxiliares de los grupos usados, para mostrar sus nombres en la tabla
+    const usados = new Set<number>(
+      this.registros()
+        .map((r) => r.grupoId)
+        .filter((g) => g != null),
+    );
+    usados.forEach((g) => {
+      if (!this.auxCache()[g]) this.auxDeGrupo(g, () => {});
+    });
   }
+
   limpiarBusqueda() {
-    this.filtro = { codigo: '', grupoId: '', oficinaId: '', estadoRegistro: '' };
+    this.filtro = {
+      grupoId: '',
+      auxiliar: '',
+      oficinaId: '',
+      responsableId: '',
+      codigo: '',
+      costo: '',
+      estadoRegistro: '',
+    };
     this.ejecutarBusqueda();
   }
+
   ejecutarBusqueda() {
     const f = this.filtro;
-    const cod = f.codigo.trim().toLowerCase();
+    const costo = f.costo.trim().replace(',', '.');
     this.resultados.set(
       this.registros().filter(
         (r) =>
-          (!cod ||
-            String(r.codigo ?? '')
-              .toLowerCase()
-              .includes(cod)) &&
           (!f.grupoId || String(r.grupoId) === f.grupoId) &&
+          (!f.auxiliar || this.nombreAux(r.grupoId, r.auxiliarId) === f.auxiliar) &&
           (!f.oficinaId || String(r.oficinaId) === f.oficinaId) &&
+          (!f.responsableId || String(r.responsableId) === f.responsableId) &&
+          (!f.codigo || String(r.codigo) === f.codigo) &&
+          (!costo || this.fmt2(r.costoInicial).startsWith(costo)) &&
           (!f.estadoRegistro || r.estado === f.estadoRegistro),
       ),
     );

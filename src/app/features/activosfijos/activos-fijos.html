@@ -221,50 +221,97 @@
 
     @if (dialogoBuscar()) {
     <div class="modal">
-      <div class="msgbox dlg-buscar">
-        <div class="msg-title"><span>seleccion de criterio</span></div>
-        <div class="crit">
-          <label>Código <input class="dlg-inp" [(ngModel)]="filtro.codigo" (keyup.enter)="ejecutarBusqueda()"></label>
-          <label>Grupo contable
-            <select class="dlg-inp" [(ngModel)]="filtro.grupoId">
-              <option value="">Todos</option>
-              @for (g of grupos(); track $index) { <option [ngValue]="g.id">{{ g.descripcion }}</option> }            </select>
-          </label>
-          <label>Oficina
-            <select class="dlg-inp" [(ngModel)]="filtro.oficinaId">
-              <option value="">Todas</option>
-              @for (o of oficinasTodas(); track $index) { <option [value]="o.id">{{ o.descripcion }}</option> }
-            </select>
-          </label>
-          <label>Estado registro
-            <select class="dlg-inp" [(ngModel)]="filtro.estadoRegistro">
-              <option value="">Todos</option>
-              <option value="ELABORADO">ELABORADO</option>
-              <option value="APROBADO">APROBADO</option>
-            </select>
-          </label>
+      <div class="bq">
+        <div class="bq-title">seleccion de criterio</div>
+
+        <span class="bq-h1">SELECCION DE CRITERIO DE BUSQUEDA</span>
+        <span class="bq-ico">🔍</span>
+
+        <!-- Encabezados -->
+        <span class="bq-th" style="--x:20px;--w:133px">Grupo Contable</span>
+        <span class="bq-th" style="--x:155px;--w:60px">Auxiliar</span>
+        <span class="bq-th" style="--x:218px;--w:74px">Oficina</span>
+        <span class="bq-th" style="--x:296px;--w:119px">Responsable</span>
+        <span class="bq-th" style="--x:418px;--w:172px">Código</span>
+        <span class="bq-th" style="--x:593px;--w:89px">Costo</span>
+        <span class="bq-th" style="--x:685px;--w:118px">Estado Registro</span>
+
+        <!-- Filtros -->
+        <div class="cb" style="--x:20px;--w:133px">
+          <select [(ngModel)]="filtro.grupoId">
+            <option value=""></option>
+            @for (g of grupos(); track $index) { <option [value]="g.id">{{ g.descripcion }}</option> }
+          </select>
         </div>
-        <div class="msg-btns">
-          <button type="button" (click)="limpiarBusqueda()">Limpiar</button>
-          <button type="button" (click)="ejecutarBusqueda()">Buscar</button>
+        <div class="cb" style="--x:155px;--w:60px">
+          <select [(ngModel)]="filtro.auxiliar">
+            <option value=""></option>
+            @for (n of auxNombres(); track $index) { <option [value]="n">{{ n }}</option> }
+          </select>
         </div>
-        <div class="res">
+        <div class="cb" style="--x:218px;--w:74px">
+          <select [(ngModel)]="filtro.oficinaId">
+            <option value=""></option>
+            @for (o of oficinasTodas(); track $index) { <option [value]="o.id">{{ o.descripcion }}</option> }
+          </select>
+        </div>
+        <div class="cb" style="--x:296px;--w:119px">
+          <select [(ngModel)]="filtro.responsableId">
+            <option value=""></option>
+            @for (r of respTodos(); track $index) { <option [value]="r.id">{{ r.nombre }}</option> }
+          </select>
+        </div>
+        <div class="cb" style="--x:418px;--w:172px">
+          <select [(ngModel)]="filtro.codigo">
+            <option value=""></option>
+            @for (c of codigos(); track $index) { <option [value]="c">{{ c }}</option> }
+          </select>
+        </div>
+        <input class="bq-in" style="--x:593px;--w:89px" [(ngModel)]="filtro.costo" (keyup.enter)="ejecutarBusqueda()">
+        <div class="cb" style="--x:685px;--w:118px">
+          <select [(ngModel)]="filtro.estadoRegistro">
+            <option value=""></option>
+            <option value="ELABORADO">ELABORADO</option>
+            <option value="APROBADO">APROBADO</option>
+          </select>
+        </div>
+
+        <button type="button" class="bq-btn" style="--x:660px" (click)="limpiarBusqueda()"><span class="bq-bi">🧹</span><u>L</u>impiar</button>
+        <button type="button" class="bq-btn" style="--x:738px" (click)="ejecutarBusqueda()"><span class="bq-bi">🔭</span><u>B</u>uscar</button>
+
+        <span class="bq-lbl">REGISTROS ENCONTRADOS</span>
+        <div class="bq-grid">
           <table>
-            <thead><tr><th>Código</th><th>Grupo</th><th>Oficina</th><th>Descripción</th><th>Estado</th></tr></thead>
+            <colgroup>
+              <col style="width:64px"><col style="width:196px"><col style="width:150px"><col style="width:95px">
+              <col style="width:95px"><col style="width:95px"><col style="width:130px"><col style="width:90px"><col style="width:110px">
+            </colgroup>
+            <thead>
+            <tr><th>UNIDAD</th><th>CODIGO</th><th>CODCONT</th><th>AUXILIAR</th><th>VIDA UTIL</th><th>OFICINA</th><th>RESPONSABLE</th><th>COSTO</th><th>ESTADO</th></tr>
+            </thead>
             <tbody>
-            @for (r of resultados(); track $index) {
+            @for (r of resultados(); track r.id) {
             <tr [class.sel]="r.id === elegido()" (click)="elegido.set(r.id)" (dblclick)="elegido.set(r.id); aceptarBusqueda()">
-              <td>{{ r.codigo }}</td><td>{{ nombreGrupo(r.grupoId) }}</td>
-              <td>{{ nombreOficina(r.oficinaId) }}</td><td>{{ r.descripcion }}</td><td>{{ r.estado }}</td>
+              <td>val</td>
+              <td>{{ r.codigo }}</td>
+              <td>{{ nombreGrupo(r.grupoId) }}</td>
+              <td>{{ nombreAux(r.grupoId, r.auxiliarId) }}</td>
+              <td class="n">{{ fmt2(r.vidaAnios) }}</td>
+              <td>{{ nombreOficina(r.oficinaId) }}</td>
+              <td>{{ nombreResp(r.oficinaId, r.responsableId) }}</td>
+              <td class="n">{{ fmt2(r.costoInicial) }}</td>
+              <td>{{ r.estado }}</td>
             </tr>
+            }
+            @for (f of rellenoBq(); track $index) {
+            <tr class="vacia"><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
             }
             </tbody>
           </table>
         </div>
-        <div class="msg-btns">
-          <button type="button" [disabled]="elegido() == null" (click)="aceptarBusqueda()">Aceptar</button>
-          <button type="button" (click)="dialogoBuscar.set(false)">Salir</button>
-        </div>
+
+        <button type="button" class="bq-ok" style="--x:574px" [disabled]="elegido() == null" (click)="aceptarBusqueda()"><u>A</u>ceptar</button>
+        <button type="button" class="bq-ok" style="--x:705px" (click)="dialogoBuscar.set(false)"><u>S</u>alir</button>
       </div>
     </div>
     }
